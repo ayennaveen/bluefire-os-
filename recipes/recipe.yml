@@ -1,44 +1,38 @@
----
-# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# image will be published to ghcr.io/<user>/<name>
-name: bluefire-os
-# description will be included in the image's metadata
-description: Blue Fire OS - Custom Linux with NVIDIA drivers, Windows app support, and custom branding.
+name: Build custom image
 
-# the base image to build on top of (FROM) and the version tag to use
-base-image: ghcr.io/ublue-os/bazzite-nvidia-open
-image-version: latest
+on:
+  schedule:
+    - cron: '00 10 * * *'
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
 
-# module configuration, executed in order
-modules:
-  - type: files
-    files:
-      - source: system
-        destination: /
+jobs:
+  build:
+    name: Build Custom Image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
 
-  - type: dnf
-    install:
-      packages:
-        - icoutils
-        - wine
-        - winetricks
+    strategy:
+      fail-fast: false
+      matrix:
+        recipe:
+          - recipe.yml
 
-  - type: default-flatpaks
-    configurations:
-      - notify: true
-        scope: system
-        install:
-          - com.google.Chrome
-          - com.usebottles.bottles
-          - com.github.tchx84.Flatseal
-          - org.videolan.VLC
-          - org.onlyoffice.desktopeditors
-          # Optional Windows-like utilities (remove '#' to enable):
-          # - io.missioncenter.MissionCenter
-          # - org.localsend.localsend_app
-          # - io.github.peazip.PeaZip
-          # - com.github.PintaProject.Pinta
-      - scope: user
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-  # Keep this commented out until we add your cosign signing key later
-  # - type: signing
+      - name: Build Custom Image
+        uses: blue-build/github-action@v1
+        with:
+          recipe: ${{ matrix.recipe }}
+          cosign_private_key: ${{ secrets.SIGNING_SECRET }}
+          registry_token: ${{ github.token }}
+          pr_event_number: ${{ github.event.number }}
+          build_opts: --no-sign
