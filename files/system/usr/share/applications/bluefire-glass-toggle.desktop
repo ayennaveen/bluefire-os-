@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Toggle Liquid Glass
+GenericName=Liquid Glass Performance Mode Toggle
+Comment=Toggle KWin blur effects between Liquid Glass and Performance Mode
+Exec=/usr/bin/bluefire-glass-toggle
+Icon=preferences-desktop-effects
+Terminal=false
+Categories=Settings;System;

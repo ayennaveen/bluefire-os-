@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CURRENT="$(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled --default true)"
+
+if [ "${CURRENT,,}" = "true" ]; then
+    kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled false
+    qdbus6 org.kde.KWin /Effects unloadEffect blur >/dev/null 2>&1 || true
+    notify-send -a "Blue Fire OS" -i preferences-desktop-effects "Blue Fire OS" "Liquid Glass: OFF (Performance Mode)"
+else
+    kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+    qdbus6 org.kde.KWin /Effects loadEffect blur >/dev/null 2>&1 || true
+    notify-send -a "Blue Fire OS" -i preferences-desktop-effects "Blue Fire OS" "Liquid Glass: ON"
+fi
