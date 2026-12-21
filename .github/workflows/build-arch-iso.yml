@@ -1,0 +1,73 @@
+name: Build Blue Fire OS ISO
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-iso:
+    name: Build Arch Linux Live ISO
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      options: --privileged
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install archiso
+        run: |
+          pacman -Sy --noconfirm archlinux-keyring
+          pacman -Syu --noconfirm archiso
+
+      - name: Prepare Blue Fire OS archiso profile
+        run: |
+          rm -rf /tmp/bluefire-profile /tmp/work out
+          cp -r /usr/share/archiso/configs/releng /tmp/bluefire-profile
+
+          # Append Blue Fire OS desktop and VirtualBox packages
+          printf '\n' >> /tmp/bluefire-profile/packages.x86_64
+          cat archiso/packages.add >> /tmp/bluefire-profile/packages.x86_64
+
+          # Disable releng's systemd-networkd / iwd in favor of NetworkManager
+          rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd.service
+          rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd-wait-online.service
+          rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/iwd.service
+          rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service
+
+          # Keep custom /etc/os-release from being overwritten by the filesystem package
+          sed -i '/^\[options\]/a NoExtract = etc/os-release usr/lib/os-release' /tmp/bluefire-profile/pacman.conf
+
+          # Layer custom airootfs overlay
+          cp -a archiso/airootfs/. /tmp/bluefire-profile/airootfs/
+          mkdir -p /tmp/bluefire-profile/airootfs/usr/lib
+          cp -f /tmp/bluefire-profile/airootfs/etc/os-release /tmp/bluefire-profile/airootfs/usr/lib/os-release
+          chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-glass-toggle
+
+          # Ensure systemd unit symlinks are valid POSIX symlinks
+          mkdir -p /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants
+          ln -sf /usr/lib/systemd/system/sddm.service /tmp/bluefire-profile/airootfs/etc/systemd/system/display-manager.service
+          ln -sf /usr/lib/systemd/system/NetworkManager.service /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service
+          ln -sf /usr/lib/systemd/system/vboxservice.service /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/vboxservice.service
+
+          # Configure ISO metadata and file permissions in profiledef.sh
+          sed -i 's/^iso_name=.*/iso_name="bluefire-os"/' /tmp/bluefire-profile/profiledef.sh
+          sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' /tmp/bluefire-profile/profiledef.sh
+          sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' /tmp/bluefire-profile/profiledef.sh
+          sed -i 's/^iso_application=.*/iso_application="Blue Fire OS Live Desktop"/' /tmp/bluefire-profile/profiledef.sh
+          sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' /tmp/bluefire-profile/profiledef.sh
+
+      - name: Build ISO with mkarchiso
+        run: |
+          mkdir -p out
+          mkarchiso -v -w /tmp/work -o out /tmp/bluefire-profile
+          rm -rf /tmp/work
+
+      - name: Upload Blue Fire OS ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bluefire-os-iso
+          path: out/*.iso

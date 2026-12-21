@@ -1,0 +1,25 @@
+# Desktop environment & display manager
+plasma-meta
+sddm
+konsole
+dolphin
+kate
+ark
+spectacle
+
+# Core applications & utilities
+firefox
+vlc
+sudo
+libnotify
+noto-fonts
+
+# Networking & audio
+networkmanager
+pipewire
+pipewire-pulse
+wireplumber
+
+# VirtualBox guest integration & graphics (vmwgfx + mesa handle VMSVGA; xf86-video-vmware was removed from Arch extra)
+virtualbox-guest-utils
+mesa
