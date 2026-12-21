@@ -31,6 +31,7 @@ jobs:
       - name: Prepare Blue Fire OS archiso profile
         run: |
           set -euo pipefail
+          df -h
           rm -rf /tmp/bluefire-profile /tmp/work /tmp/build-logs out
           mkdir -p /tmp/build-logs
           cp -r /usr/share/archiso/configs/releng /tmp/bluefire-profile
@@ -55,13 +56,15 @@ jobs:
           rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/iwd.service
           rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service
 
-          # Keep custom /etc/os-release from being overwritten by the filesystem package
-          sed -i '/^\[options\]/a NoExtract = etc/os-release usr/lib/os-release' /tmp/bluefire-profile/pacman.conf
-
           # Layer custom airootfs overlay
           cp -a archiso/airootfs/. /tmp/bluefire-profile/airootfs/
-          mkdir -p /tmp/bluefire-profile/airootfs/usr/lib
-          cp -f /tmp/bluefire-profile/airootfs/etc/os-release /tmp/bluefire-profile/airootfs/usr/lib/os-release
+
+          # Keep custom os-release out of pre-pacstrap /usr/lib/os-release (owned by filesystem package);
+          # 99-bluefire-os-release.hook installs it from /usr/share/bluefire/os-release after pacstrap.
+          mkdir -p /tmp/bluefire-profile/airootfs/usr/share/bluefire
+          cp -f archiso/airootfs/etc/os-release /tmp/bluefire-profile/airootfs/usr/share/bluefire/os-release
+          rm -f /tmp/bluefire-profile/airootfs/usr/lib/os-release
+
           chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-glass-toggle
           chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-desktop-setup
 

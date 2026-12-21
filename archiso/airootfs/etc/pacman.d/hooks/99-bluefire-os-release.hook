@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+
+[Action]
+Description = Applying Blue Fire OS branding to os-release...
+When = PostTransaction
+Exec = /usr/bin/install -Dm644 /usr/share/bluefire/os-release /usr/lib/os-release
