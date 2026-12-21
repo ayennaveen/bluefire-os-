@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Blue Fire App Hub
+GenericName=Software & Gaming Installer
+Comment=Install Gaming Suite, Blender, NVIDIA Drivers, Office, and Daily Utilities
+Exec=/usr/local/bin/bluefire-apps
+Icon=system-software-install
+Terminal=true
+Categories=System;PackageManager;

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo ">>> Cleaning old pacman package caches..."
+sudo pacman -Sc --noconfirm
+
+echo ">>> Checking for orphan packages..."
+ORPHANS="$(pacman -Qtdq || true)"
+if [ -n "$ORPHANS" ]; then
+    echo ">>> Removing orphan packages..."
+    # shellcheck disable=SC2086
+    sudo pacman -Rns --noconfirm $ORPHANS
+else
+    echo ">>> No orphan packages found."
+fi
+
+echo ">>> Vacuuming systemd journal logs (older than 7 days)..."
+sudo journalctl --vacuum-time=7d
+
+if command -v flatpak >/dev/null 2>&1; then
+    echo ">>> Removing unused Flatpak runtimes..."
+    flatpak uninstall --unused -y >/dev/null 2>&1 || true
+fi
+
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send -a "Blue Fire OS" -i user-trash "Blue Fire OS" "System cleanup complete!" || true
+fi
+
+echo ">>> System cleanup complete!"

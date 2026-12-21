@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Blue Fire System Cleaner
+GenericName=System Maintenance Tool
+Comment=Clean pacman caches, remove orphan packages, and vacuum systemd journals
+Exec=/usr/local/bin/bluefire-clean
+Icon=user-trash
+Terminal=true
+Categories=System;Utility;

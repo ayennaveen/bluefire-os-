@@ -13,13 +13,25 @@ for _ in $(seq 1 30); do
     sleep 1
 done
 
-plasma-apply-lookandfeel -a org.kde.breezedark.desktop >/dev/null 2>&1 || true
-plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true
+# Apply Nordic desktop, color scheme, Kvantum, Aurorae, and electric-blue accent
+plasma-apply-desktoptheme Nordic >/dev/null 2>&1 || true
+plasma-apply-colorscheme Nordic >/dev/null 2>&1 || true
 plasma-apply-colorscheme --accent-color "#007AFF" >/dev/null 2>&1 || true
+kvantummanager --set Nordic >/dev/null 2>&1 || true
+kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle kvantum
+if [ -x /usr/lib/plasma-apply-aurorae ]; then
+    /usr/lib/plasma-apply-aurorae __aurorae__svg__Nordic >/dev/null 2>&1 || true
+fi
 
+# Ensure KWin blur and Automatic Night Light are enabled
 kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+kwriteconfig6 --file kwinrc --group NightColor --key Active true
+kwriteconfig6 --file kwinrc --group NightColor --key Mode DarkLight
+kwriteconfig6 --file kwinrc --group NightColor --key NightTemperature 4500
 qdbus6 org.kde.KWin /Effects loadEffect blur >/dev/null 2>&1 || true
+qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 
+# Configure clean centered floating bottom dock
 qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
 var allPanels = panels();
 for (var i = 0; i < allPanels.length; i++) {

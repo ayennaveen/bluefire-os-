@@ -1,2 +1,11 @@
+[NightColor]
+Active=true
+Mode=DarkLight
+NightTemperature=4500
+
 [Plugins]
 blurEnabled=true
+
+[org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__Nordic

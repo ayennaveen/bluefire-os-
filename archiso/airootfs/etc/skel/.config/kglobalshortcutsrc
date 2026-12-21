@@ -1,0 +1,21 @@
+[kwin]
+Show Desktop=Meta+D,Meta+D,Peek at Desktop
+
+[org.kde.klipper]
+show-on-mouse-pos=Meta+V,Meta+V,Show Clipboard Items at Mouse Position
+
+[services][org.kde.dolphin.desktop]
+_launch=Meta+E
+
+[services][org.kde.krunner.desktop]
+_launch=Alt+Space\tAlt+F2\tSearch
+
+[services][org.kde.plasma-systemmonitor.desktop]
+_launch=Ctrl+Shift+Esc
+
+[services][org.kde.plasma.emojier.desktop]
+_launch=Meta+.\tMeta+Ctrl+Alt+Shift+Space
+
+[services][org.kde.spectacle.desktop]
+RectangularRegionScreenShot=Meta+Shift+S
+_launch=Print

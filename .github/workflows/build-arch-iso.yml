@@ -22,24 +22,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install archiso
+      - name: Install archiso and git
         run: |
           set -euo pipefail
           pacman -Sy --noconfirm archlinux-keyring
-          pacman -Syu --noconfirm archiso
+          pacman -Syu --noconfirm archiso git
 
-      - name: Prepare Blue Fire OS archiso profile
+      - name: Prepare Blue Fire OS v0.2 archiso profile
         run: |
           set -euo pipefail
           df -h
-          rm -rf /tmp/bluefire-profile /tmp/work /tmp/build-logs out
+          rm -rf /tmp/bluefire-profile /tmp/work /tmp/build-logs /tmp/nordic-kde /tmp/nordic out
           mkdir -p /tmp/build-logs
           cp -r /usr/share/archiso/configs/releng /tmp/bluefire-profile
 
-          # Remove releng headless VirtualBox guest package that conflicts with virtualbox-guest-utils
+          # Enable [multilib] repository in pacman.conf
+          sed -i '/^#\[multilib\]$/{s/^#//;n;s/^#//}' /tmp/bluefire-profile/pacman.conf
+
+          # Remove releng VirtualBox guest package (v0.2 targets real hardware)
           sed -i '/^virtualbox-guest-utils-nox$/d' /tmp/bluefire-profile/packages.x86_64
 
-          # Append Blue Fire OS desktop and VirtualBox packages without duplicates
+          # Append Blue Fire OS packages without duplicates
           while IFS= read -r pkg || [ -n "$pkg" ]; do
             pkg="${pkg%%#*}"
             pkg="${pkg#"${pkg%%[![:space:]]*}"}"
@@ -50,10 +53,11 @@ jobs:
             fi
           done < archiso/packages.add
 
-          # Disable releng's systemd-networkd / iwd in favor of NetworkManager
+          # Disable releng units that conflict with NetworkManager or target VirtualBox guests
           rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd.service
           rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd-wait-online.service
           rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/iwd.service
+          rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/vboxservice.service
           rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service
 
           # Layer custom airootfs overlay
@@ -65,21 +69,101 @@ jobs:
           cp -f archiso/airootfs/etc/os-release /tmp/bluefire-profile/airootfs/usr/share/bluefire/os-release
           rm -f /tmp/bluefire-profile/airootfs/usr/lib/os-release
 
+          # Install Nordic KDE theme components from EliverLara/Nordic-kde & EliverLara/Nordic
+          git clone --depth 1 https://github.com/EliverLara/Nordic-kde.git /tmp/nordic-kde
+          git clone --depth 1 https://github.com/EliverLara/Nordic.git /tmp/nordic
+
+          mkdir -p /tmp/bluefire-profile/airootfs/usr/share/plasma/desktoptheme/Nordic
+          cp -a /tmp/nordic-kde/. /tmp/bluefire-profile/airootfs/usr/share/plasma/desktoptheme/Nordic/
+          rm -rf /tmp/bluefire-profile/airootfs/usr/share/plasma/desktoptheme/Nordic/.git
+          cat <<'EOF' > /tmp/bluefire-profile/airootfs/usr/share/plasma/desktoptheme/Nordic/metadata.json
+          {
+              "KPackageStructure": "Plasma/Theme",
+              "KPlugin": {
+                  "Authors": [
+                      {
+                          "Email": "eliverlara@gmail.com",
+                          "Name": "EliverLara"
+                      }
+                  ],
+                  "Category": "Plasma Theme",
+                  "Description": "Nordic dark theme for KDE Plasma",
+                  "Id": "Nordic",
+                  "License": "CC-BY-SA-4.0",
+                  "Name": "Nordic",
+                  "Version": "1.0.1",
+                  "Website": "https://github.com/EliverLara/Nordic-kde"
+              },
+              "X-Plasma-API": "6.0"
+          }
+          EOF
+
+          mkdir -p /tmp/bluefire-profile/airootfs/usr/share/plasma/look-and-feel
+          cp -a /tmp/nordic/kde/plasma/look-and-feel/Nordic /tmp/bluefire-profile/airootfs/usr/share/plasma/look-and-feel/
+
+          mkdir -p /tmp/bluefire-profile/airootfs/usr/share/color-schemes
+          cp -f /tmp/nordic/kde/colorschemes/Nordic.colors /tmp/bluefire-profile/airootfs/usr/share/color-schemes/Nordic.colors
+
+          mkdir -p /tmp/bluefire-profile/airootfs/usr/share/aurorae/themes
+          cp -a /tmp/nordic/kde/aurorae/Nordic /tmp/bluefire-profile/airootfs/usr/share/aurorae/themes/
+
+          mkdir -p /tmp/bluefire-profile/airootfs/usr/share/Kvantum
+          cp -a /tmp/nordic/kde/kvantum/Nordic /tmp/bluefire-profile/airootfs/usr/share/Kvantum/
+
+          mkdir -p /tmp/bluefire-profile/airootfs/usr/share/sddm/themes
+          cp -a /tmp/nordic/kde/sddm/Nordic /tmp/bluefire-profile/airootfs/usr/share/sddm/themes/
+
+          mkdir -p /tmp/bluefire-profile/airootfs/usr/share/konsole
+          cp -f /tmp/nordic/kde/konsole/Nordic.colorscheme /tmp/bluefire-profile/airootfs/usr/share/konsole/Nordic.colorscheme
+
+          rm -rf /tmp/nordic-kde /tmp/nordic
+
+          # Ensure executable permissions on Blue Fire OS scripts
           chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-glass-toggle
           chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-desktop-setup
+          chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-apps
+          chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-clean
 
           # Ensure systemd unit symlinks are valid POSIX symlinks
           mkdir -p /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants
           ln -sf /usr/lib/systemd/system/sddm.service /tmp/bluefire-profile/airootfs/etc/systemd/system/display-manager.service
           ln -sf /usr/lib/systemd/system/NetworkManager.service /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service
-          ln -sf /usr/lib/systemd/system/vboxservice.service /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/vboxservice.service
+          ln -sf /usr/lib/systemd/system/bluetooth.service /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/bluetooth.service
+          ln -sf /usr/lib/systemd/system/firewalld.service /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/firewalld.service
+          ln -sf /usr/lib/systemd/system/cups.service /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/cups.service
+          ln -sf /usr/lib/systemd/system/power-profiles-daemon.service /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/power-profiles-daemon.service
 
-          # Configure ISO metadata and file permissions in profiledef.sh
+          # Configure ISO metadata, zstd compression, and file permissions in profiledef.sh
           sed -i 's/^iso_name=.*/iso_name="bluefire-os"/' /tmp/bluefire-profile/profiledef.sh
           sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' /tmp/bluefire-profile/profiledef.sh
           sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' /tmp/bluefire-profile/profiledef.sh
-          sed -i 's/^iso_application=.*/iso_application="Blue Fire OS Live Desktop"/' /tmp/bluefire-profile/profiledef.sh
-          sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' /tmp/bluefire-profile/profiledef.sh
+          sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.2 Live Desktop"/' /tmp/bluefire-profile/profiledef.sh
+          sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '15')|" /tmp/bluefire-profile/profiledef.sh
+          sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' /tmp/bluefire-profile/profiledef.sh
+
+          # Pre-build validation checks
+          echo "=== Pre-build validation ==="
+          grep -qxF "[multilib]" /tmp/bluefire-profile/pacman.conf
+          dups="$(grep -vE '^\s*(#|$)' /tmp/bluefire-profile/packages.x86_64 | sort | uniq -d || true)"
+          if [ -n "$dups" ]; then
+            echo "::error::Duplicate packages detected: $dups"
+            exit 1
+          fi
+          if grep -qE '^virtualbox-guest-utils(-nox)?$' /tmp/bluefire-profile/packages.x86_64; then
+            echo "::error::VirtualBox guest package unexpectedly present in real-hardware build"
+            exit 1
+          fi
+          bash -n /tmp/bluefire-profile/profiledef.sh
+          for script in /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-*; do
+            bash -n "$script"
+          done
+          test -f /tmp/bluefire-profile/airootfs/usr/share/plasma/desktoptheme/Nordic/metadata.json
+          test -f /tmp/bluefire-profile/airootfs/usr/share/color-schemes/Nordic.colors
+          test -d /tmp/bluefire-profile/airootfs/usr/share/Kvantum/Nordic
+          test -d /tmp/bluefire-profile/airootfs/usr/share/aurorae/themes/Nordic
+          test -d /tmp/bluefire-profile/airootfs/usr/share/sddm/themes/Nordic
+          test -d /tmp/bluefire-profile/airootfs/usr/share/plasma/look-and-feel/Nordic
+          echo "=== Validation passed ==="
 
       - name: Build ISO with mkarchiso
         run: |
@@ -88,7 +172,7 @@ jobs:
           mkarchiso -v -w /tmp/work -o out /tmp/bluefire-profile 2>&1 | tee /tmp/build-logs/mkarchiso.log
           rm -rf /tmp/work
 
-      - name: Validate ISO artifact
+      - name: Validate ISO and generate SHA-256 checksum
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -102,8 +186,15 @@ jobs:
               echo "::error::Generated ISO $iso is empty"
               exit 1
             fi
-            ls -lh "$iso"
           done
+          (
+            cd out
+            for f in *.iso; do
+              sha256sum "$f" > "${f}.sha256"
+            done
+          )
+          ls -lh out/
+          cat out/*.sha256
 
       - name: Collect failure logs
         if: failure()
@@ -128,4 +219,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bluefire-os-iso
-          path: out/*.iso
+          path: |
+            out/*.iso
+            out/*.sha256

@@ -1,25 +1,57 @@
-# Desktop environment & display manager
+# Core Desktop & Theme Engine
 plasma-meta
 sddm
+kvantum
 konsole
 dolphin
 kate
 ark
 spectacle
+discover
+flatpak
+noto-fonts
+libnotify
+sudo
 
-# Core applications & utilities
+# Real-Hardware Drivers, Storage & Power
+mesa
+lib32-mesa
+vulkan-intel
+vulkan-radeon
+ntfs-3g
+bluez
+bluez-utils
+power-profiles-daemon
+zram-generator
+firewalld
+cups
+print-manager
+
+# Gaming & Performance Stack
+gamemode
+lib32-gamemode
+gamescope
+mangohud
+
+# Daily-Driver Apps & Media
 firefox
 vlc
-sudo
-libnotify
-noto-fonts
-
-# Networking & audio
+kdeconnect
+okular
+gwenview
+filelight
+partitionmanager
+isoimagewriter
+fastfetch
+yt-dlp
+ffmpeg
+7zip
+unrar
+gst-plugins-base
+gst-plugins-good
+gst-plugins-bad
+gst-plugins-ugly
 networkmanager
 pipewire
 pipewire-pulse
 wireplumber
-
-# VirtualBox guest integration & graphics (vmwgfx + mesa handle VMSVGA; xf86-video-vmware was removed from Arch extra)
-virtualbox-guest-utils
-mesa

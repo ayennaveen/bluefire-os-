@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ensure_flathub() {
+    echo ">>> Enabling Flathub repository..."
+    flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+}
+
+install_gaming() {
+    ensure_flathub
+    echo ">>> Installing Gaming Suite (Steam, Lutris, Bottles, ProtonUp-Qt)..."
+    flatpak install -y flathub \
+        com.valvesoftware.Steam \
+        net.lutris.Lutris \
+        com.usebottles.bottles \
+        net.davidotek.pupgui2
+}
+
+install_blender() {
+    echo ">>> Installing Blender 3D Suite + OpenCL/GPU compute support..."
+    sudo pacman -Sy --needed --noconfirm blender ocl-icd opencl-headers
+    if command -v lspci >/dev/null 2>&1; then
+        GPU_INFO="$(lspci | grep -iE 'vga|3d|display' || true)"
+        if echo "$GPU_INFO" | grep -qi 'intel'; then
+            echo ">>> Intel GPU detected: installing intel-compute-runtime..."
+            sudo pacman -S --needed --noconfirm intel-compute-runtime || true
+        fi
+        if echo "$GPU_INFO" | grep -qiE 'amd|radeon'; then
+            echo ">>> AMD GPU detected: installing rocm-opencl-runtime..."
+            sudo pacman -S --needed --noconfirm rocm-opencl-runtime || true
+        fi
+        if echo "$GPU_INFO" | grep -qi 'nvidia'; then
+            echo ">>> NVIDIA GPU detected: make sure option 3 (NVIDIA Open GPU Drivers) is also installed for CUDA/OptiX."
+        fi
+    fi
+}
+
+install_nvidia() {
+    echo ">>> Installing NVIDIA Open GPU Drivers (nvidia-open, nvidia-utils, lib32-nvidia-utils)..."
+    sudo pacman -Syu --needed --noconfirm nvidia-open nvidia-utils lib32-nvidia-utils
+}
+
+install_office() {
+    ensure_flathub
+    echo ">>> Installing Office & Notes (OnlyOffice Desktop Editors, Obsidian)..."
+    flatpak install -y flathub \
+        org.onlyoffice.desktopeditors \
+        md.obsidian.Obsidian
+}
+
+install_utils() {
+    ensure_flathub
+    echo ">>> Installing Daily Utilities (LocalSend, Bitwarden, Mission Center, Timeshift)..."
+    flatpak install -y flathub \
+        org.localsend.localsend_app \
+        com.bitwarden.desktop \
+        io.missioncenter.MissionCenter
+    sudo pacman -Sy --needed --noconfirm timeshift
+}
+
+install_all() {
+    install_gaming
+    install_blender
+    install_office
+    install_utils
+    if command -v lspci >/dev/null 2>&1 && lspci | grep -qi 'nvidia'; then
+        read -rp "NVIDIA GPU detected. Install NVIDIA Open GPU Drivers now? [y/N]: " ans
+        if [[ "${ans,,}" == "y" || "${ans,,}" == "yes" ]]; then
+            install_nvidia
+        fi
+    fi
+}
+
+while true; do
+    clear || true
+    echo "=============================================="
+    echo "         Blue Fire OS — App Hub (v0.2)        "
+    echo "=============================================="
+    echo " 1) Gaming Suite (Steam, Lutris, Bottles, ProtonUp-Qt)"
+    echo " 2) Blender 3D Suite (Blender + GPU compute setup)"
+    echo " 3) NVIDIA Open GPU Drivers (nvidia-open + 32-bit)"
+    echo " 4) Office & Notes (OnlyOffice, Obsidian)"
+    echo " 5) Daily Utilities (LocalSend, Bitwarden, Mission Center, Timeshift)"
+    echo " 6) Install All Recommended Apps"
+    echo " 0) Exit"
+    echo "----------------------------------------------"
+    read -rp "Select an option [0-6]: " choice
+    case "$choice" in
+        1) install_gaming ;;
+        2) install_blender ;;
+        3) install_nvidia ;;
+        4) install_office ;;
+        5) install_utils ;;
+        6) install_all ;;
+        0) echo "Goodbye!"; exit 0 ;;
+        *) echo "Invalid option: $choice" ;;
+    esac
+    echo ""
+    read -rp "Done. Press Enter to return to the menu..." _
+done
