@@ -6,6 +6,10 @@ on:
       - main
   workflow_dispatch:
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build-iso:
     name: Build Arch Linux Live ISO
@@ -20,17 +24,30 @@ jobs:
 
       - name: Install archiso
         run: |
+          set -euo pipefail
           pacman -Sy --noconfirm archlinux-keyring
           pacman -Syu --noconfirm archiso
 
       - name: Prepare Blue Fire OS archiso profile
         run: |
-          rm -rf /tmp/bluefire-profile /tmp/work out
+          set -euo pipefail
+          rm -rf /tmp/bluefire-profile /tmp/work /tmp/build-logs out
+          mkdir -p /tmp/build-logs
           cp -r /usr/share/archiso/configs/releng /tmp/bluefire-profile
 
-          # Append Blue Fire OS desktop and VirtualBox packages
-          printf '\n' >> /tmp/bluefire-profile/packages.x86_64
-          cat archiso/packages.add >> /tmp/bluefire-profile/packages.x86_64
+          # Remove releng headless VirtualBox guest package that conflicts with virtualbox-guest-utils
+          sed -i '/^virtualbox-guest-utils-nox$/d' /tmp/bluefire-profile/packages.x86_64
+
+          # Append Blue Fire OS desktop and VirtualBox packages without duplicates
+          while IFS= read -r pkg || [ -n "$pkg" ]; do
+            pkg="${pkg%%#*}"
+            pkg="${pkg#"${pkg%%[![:space:]]*}"}"
+            pkg="${pkg%"${pkg##*[![:space:]]}"}"
+            [ -z "$pkg" ] && continue
+            if ! grep -qxF "$pkg" /tmp/bluefire-profile/packages.x86_64; then
+              printf '%s\n' "$pkg" >> /tmp/bluefire-profile/packages.x86_64
+            fi
+          done < archiso/packages.add
 
           # Disable releng's systemd-networkd / iwd in favor of NetworkManager
           rm -f /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd.service
@@ -46,6 +63,7 @@ jobs:
           mkdir -p /tmp/bluefire-profile/airootfs/usr/lib
           cp -f /tmp/bluefire-profile/airootfs/etc/os-release /tmp/bluefire-profile/airootfs/usr/lib/os-release
           chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-glass-toggle
+          chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-desktop-setup
 
           # Ensure systemd unit symlinks are valid POSIX symlinks
           mkdir -p /tmp/bluefire-profile/airootfs/etc/systemd/system/multi-user.target.wants
@@ -58,13 +76,50 @@ jobs:
           sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' /tmp/bluefire-profile/profiledef.sh
           sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' /tmp/bluefire-profile/profiledef.sh
           sed -i 's/^iso_application=.*/iso_application="Blue Fire OS Live Desktop"/' /tmp/bluefire-profile/profiledef.sh
-          sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' /tmp/bluefire-profile/profiledef.sh
+          sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' /tmp/bluefire-profile/profiledef.sh
 
       - name: Build ISO with mkarchiso
         run: |
-          mkdir -p out
-          mkarchiso -v -w /tmp/work -o out /tmp/bluefire-profile
+          set -euo pipefail
+          mkdir -p out /tmp/build-logs
+          mkarchiso -v -w /tmp/work -o out /tmp/bluefire-profile 2>&1 | tee /tmp/build-logs/mkarchiso.log
           rm -rf /tmp/work
+
+      - name: Validate ISO artifact
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          isos=(out/*.iso)
+          if [ "${#isos[@]}" -eq 0 ]; then
+            echo "::error::No ISO file generated in out/"
+            exit 1
+          fi
+          for iso in "${isos[@]}"; do
+            if [ ! -s "$iso" ]; then
+              echo "::error::Generated ISO $iso is empty"
+              exit 1
+            fi
+            ls -lh "$iso"
+          done
+
+      - name: Collect failure logs
+        if: failure()
+        run: |
+          mkdir -p /tmp/build-logs
+          cp -f /tmp/bluefire-profile/packages.x86_64 /tmp/build-logs/ 2>/dev/null || true
+          cp -f /tmp/bluefire-profile/profiledef.sh /tmp/build-logs/ 2>/dev/null || true
+          cp -f /tmp/bluefire-profile/pacman.conf /tmp/build-logs/ 2>/dev/null || true
+          cp -f /tmp/work/x86_64/airootfs/var/log/pacman.log /tmp/build-logs/ 2>/dev/null || true
+          ls -la /tmp/build-logs
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-failure-logs
+          path: /tmp/build-logs/
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Upload Blue Fire OS ISO artifact
         uses: actions/upload-artifact@v4

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MARKER="${XDG_CONFIG_HOME:-$HOME/.config}/.bluefire-desktop-initialized"
+if [ -e "$MARKER" ]; then
+    exit 0
+fi
+
+for _ in $(seq 1 30); do
+    if qdbus6 org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
+        break
+    fi
+    sleep 1
+done
+
+plasma-apply-lookandfeel -a org.kde.breezedark.desktop >/dev/null 2>&1 || true
+plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true
+plasma-apply-colorscheme --accent-color "#007AFF" >/dev/null 2>&1 || true
+
+kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+qdbus6 org.kde.KWin /Effects loadEffect blur >/dev/null 2>&1 || true
+
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+var allPanels = panels();
+for (var i = 0; i < allPanels.length; i++) {
+    var p = allPanels[i];
+    p.location = "bottom";
+    p.floating = true;
+    p.lengthMode = "fit";
+    p.alignment = "center";
+    p.height = 48;
+}
+' >/dev/null 2>&1 || true
+
+touch "$MARKER"
+rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/bluefire-desktop-setup.desktop"

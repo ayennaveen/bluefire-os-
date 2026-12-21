@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Blue Fire OS Desktop Setup
+Exec=/usr/local/bin/bluefire-desktop-setup
+OnlyShowIn=KDE;
+X-KDE-AutostartPhase=2
+NoDisplay=true
