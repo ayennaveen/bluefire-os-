@@ -55,3 +55,19 @@ networkmanager
 pipewire
 pipewire-pulse
 wireplumber
+
+# Video Wallpaper & Hardware Media Decoding
+qt6-multimedia
+qt6-multimedia-ffmpeg
+intel-media-driver
+
+# Blue Windows-Style Icon Theme
+tela-circle-icon-theme-blue
+
+# Windows .exe & Proton Compatibility
+wine-staging
+winetricks
+wine-mono
+wine-gecko
+lib32-vkd3d
+protontricks

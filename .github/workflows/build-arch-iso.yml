@@ -28,11 +28,11 @@ jobs:
           pacman -Sy --noconfirm archlinux-keyring
           pacman -Syu --noconfirm archiso git
 
-      - name: Prepare Blue Fire OS v0.2 archiso profile
+      - name: Prepare Blue Fire OS v0.3 archiso profile
         run: |
           set -euo pipefail
           df -h
-          rm -rf /tmp/bluefire-profile /tmp/work /tmp/build-logs /tmp/nordic-kde /tmp/nordic out
+          rm -rf /tmp/bluefire-profile /tmp/work /tmp/build-logs /tmp/nordic-kde /tmp/nordic /tmp/smart-video-wallpaper out
           mkdir -p /tmp/build-logs
           cp -r /usr/share/archiso/configs/releng /tmp/bluefire-profile
 
@@ -118,9 +118,19 @@ jobs:
 
           rm -rf /tmp/nordic-kde /tmp/nordic
 
+          # Install Smart Video Wallpaper Reborn for Desktop & Lock Screen video wallpapers
+          git clone --depth 1 https://github.com/luisbocanegra/plasma-smart-video-wallpaper-reborn.git /tmp/smart-video-wallpaper
+          mkdir -p /tmp/bluefire-profile/airootfs/usr/share/plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn
+          cp -a /tmp/smart-video-wallpaper/package/. /tmp/bluefire-profile/airootfs/usr/share/plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn/
+          if [ -f /tmp/bluefire-profile/airootfs/usr/share/plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn/contents/ui/tools/gdbus_get_signal.sh ]; then
+            chmod 755 /tmp/bluefire-profile/airootfs/usr/share/plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn/contents/ui/tools/gdbus_get_signal.sh
+          fi
+          rm -rf /tmp/smart-video-wallpaper
+
           # Ensure executable permissions on Blue Fire OS scripts
           chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-glass-toggle
           chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-desktop-setup
+          chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-layout
           chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-apps
           chmod 755 /tmp/bluefire-profile/airootfs/usr/local/bin/bluefire-clean
 
@@ -137,9 +147,9 @@ jobs:
           sed -i 's/^iso_name=.*/iso_name="bluefire-os"/' /tmp/bluefire-profile/profiledef.sh
           sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' /tmp/bluefire-profile/profiledef.sh
           sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' /tmp/bluefire-profile/profiledef.sh
-          sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.2 Live Desktop"/' /tmp/bluefire-profile/profiledef.sh
+          sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.3 Live Desktop"/' /tmp/bluefire-profile/profiledef.sh
           sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '15')|" /tmp/bluefire-profile/profiledef.sh
-          sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' /tmp/bluefire-profile/profiledef.sh
+          sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' /tmp/bluefire-profile/profiledef.sh
 
           # Pre-build validation checks
           echo "=== Pre-build validation ==="
@@ -163,6 +173,16 @@ jobs:
           test -d /tmp/bluefire-profile/airootfs/usr/share/aurorae/themes/Nordic
           test -d /tmp/bluefire-profile/airootfs/usr/share/sddm/themes/Nordic
           test -d /tmp/bluefire-profile/airootfs/usr/share/plasma/look-and-feel/Nordic
+          test -f /tmp/bluefire-profile/airootfs/usr/share/plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn/metadata.json
+          test -n "$(find /tmp/bluefire-profile/airootfs/usr/share/wallpapers/BlueFire -maxdepth 1 -type f)"
+          test -f /tmp/bluefire-profile/airootfs/etc/skel/.config/mimeapps.list
+          grep -qxF "Theme=Tela-circle-blue-dark" /tmp/bluefire-profile/airootfs/etc/skel/.config/kdeglobals
+          grep -qxF "qt6-multimedia" /tmp/bluefire-profile/packages.x86_64
+          grep -qxF "qt6-multimedia-ffmpeg" /tmp/bluefire-profile/packages.x86_64
+          grep -qxF "intel-media-driver" /tmp/bluefire-profile/packages.x86_64
+          grep -qxF "tela-circle-icon-theme-blue" /tmp/bluefire-profile/packages.x86_64
+          grep -qxF "wine-staging" /tmp/bluefire-profile/packages.x86_64
+          grep -qxF "protontricks" /tmp/bluefire-profile/packages.x86_64
           echo "=== Validation passed ==="
 
       - name: Build ISO with mkarchiso
@@ -170,6 +190,9 @@ jobs:
           set -euo pipefail
           mkdir -p out /tmp/build-logs
           mkarchiso -v -w /tmp/work -o out /tmp/bluefire-profile 2>&1 | tee /tmp/build-logs/mkarchiso.log
+          test -f /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
+          grep -qF 'Exec=wine start /unix %f' /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
+          test -f /tmp/work/x86_64/airootfs/usr/share/icons/Tela-circle-blue-dark/index.theme
           rm -rf /tmp/work
 
       - name: Validate ISO and generate SHA-256 checksum
