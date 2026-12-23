@@ -1,0 +1,18 @@
+{
+  "id": "panacea-pill",
+  "order": 4,
+  "name": "Hyprland One-Pill Shell (Panacea)",
+  "subtitle": "Ultra-minimal single floating top pill bar, high transparency & dockless workspace",
+  "changes": "Single Top Pill Bar + High Transparency + Dockless Workspace",
+  "swatch": "#e2e8f0",
+  "color_scheme": "NothingDark",
+  "fallback_color_scheme": "Nordic",
+  "desktop_theme": "Nordic",
+  "icon_theme": "Tela-circle-blue-dark",
+  "kvantum": "Nordic",
+  "aurorae": "Nordic",
+  "accent": "#94a3b8",
+  "wallpaper_mode": "image",
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/gruvbox_minimal_space.png",
+  "reference_repo": "EnsixD/Panacea"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "utterly-nord",
+  "order": 6,
+  "name": "Utterly Nord Rice",
+  "subtitle": "Floating Arctic Nord top bar + rounded floating bottom dock + Nord blur",
+  "changes": "Floating Top Bar + Rounded Bottom Dock + Nord Blur & Transparency",
+  "swatch": "#88c0d0",
+  "color_scheme": "UtterlyNord",
+  "desktop_theme": "Nordic",
+  "icon_theme": "Tela-circle-blue-dark",
+  "kvantum": "Utterly-Nord",
+  "aurorae": "Nordic",
+  "accent": "#88c0d0",
+  "wallpaper_mode": "image",
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/arch-nord-dark.png",
+  "reference_repo": "HimDek/Utterly-Nord-Plasma"
+}

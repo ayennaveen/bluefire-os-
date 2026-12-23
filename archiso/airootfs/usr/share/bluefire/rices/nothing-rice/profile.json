@@ -1,0 +1,19 @@
+{
+  "id": "nothing-rice",
+  "order": 2,
+  "name": "Nothing OS Rice",
+  "subtitle": "Monochrome near-black + #d71921 red, Top Bar + Dynamic Island + Dock + Slideshow",
+  "changes": "Top Bar + Centered Dynamic Island + Floating Dock + Slideshow",
+  "swatch": "#d71921",
+  "color_scheme": "NothingDark",
+  "desktop_theme": "Nothing-dark",
+  "fallback_desktop_theme": "WhiteSur-dark",
+  "icon_theme": "YAMIS",
+  "fallback_icon_theme": "Tela-circle-blue-dark",
+  "kvantum": "WhiteSur",
+  "aurorae": "NothingDots",
+  "accent": "#d71921",
+  "wallpaper_mode": "slideshow",
+  "wallpaper_dir": "/usr/share/wallpapers/BlueFire",
+  "reference_repo": "byteoverride/nothing-rice"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "bluefire-default",
+  "order": 1,
+  "name": "Blue Fire Default (Windows 10)",
+  "subtitle": "Full-width bottom taskbar, left-aligned Start menu, Nordic dark & #007AFF",
+  "changes": "Bottom Taskbar + Left Start + Nordic Dark + Tela Blue Icons",
+  "swatch": "#007AFF",
+  "color_scheme": "Nordic",
+  "desktop_theme": "Nordic",
+  "icon_theme": "Tela-circle-blue-dark",
+  "kvantum": "Nordic",
+  "aurorae": "Nordic",
+  "accent": "#007AFF",
+  "wallpaper_mode": "image",
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/0311.jpg",
+  "reference_repo": "EliverLara/Nordic-kde"
+}

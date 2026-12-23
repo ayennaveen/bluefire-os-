@@ -28,11 +28,11 @@ jobs:
           pacman -Sy --noconfirm archlinux-keyring
           pacman -Syu --noconfirm archiso git python
 
-      - name: Prepare Blue Fire OS v0.4 archiso profile
+      - name: Prepare Blue Fire OS v0.4.1 archiso profile
         run: |
           set -euo pipefail
           df -h
-          rm -rf /tmp/bluefire-profile /tmp/work /tmp/build-logs /tmp/nordic-kde /tmp/nordic /tmp/smart-video-wallpaper /tmp/themes out
+          rm -rf /tmp/bluefire-profile /tmp/work /tmp/build-logs /tmp/nordic-kde /tmp/nordic /tmp/smart-video-wallpaper /tmp/themes /tmp/rices out
           mkdir -p /tmp/build-logs
           cp -r /usr/share/archiso/configs/releng /tmp/bluefire-profile
 
@@ -118,11 +118,12 @@ jobs:
 
           rm -rf /tmp/nordic-kde /tmp/nordic
 
-          # Install remaining 9 Plasma themes alongside Nordic (fault-tolerant per theme)
+          # Fetch & install the 6 GitHub rice projects (fault-tolerant per repo)
           SHARE_DIR="/tmp/bluefire-profile/airootfs/usr/share"
-          THEMES_TMP="/tmp/themes"
-          mkdir -p "$THEMES_TMP" "$SHARE_DIR/plasma/desktoptheme" "$SHARE_DIR/plasma/look-and-feel" \
-            "$SHARE_DIR/color-schemes" "$SHARE_DIR/aurorae/themes" "$SHARE_DIR/Kvantum"
+          REFS_DIR="$SHARE_DIR/bluefire/rices/refs"
+          RICES_TMP="/tmp/rices"
+          mkdir -p "$RICES_TMP" "$REFS_DIR" "$SHARE_DIR/plasma/desktoptheme" "$SHARE_DIR/plasma/look-and-feel" \
+            "$SHARE_DIR/plasma/plasmoids" "$SHARE_DIR/color-schemes" "$SHARE_DIR/aurorae/themes" "$SHARE_DIR/Kvantum"
 
           write_plasma_metadata() {
             local dir="$1" id="$2" name="$3"
@@ -130,15 +131,16 @@ jobs:
             printf '{\n  "KPackageStructure": "Plasma/Theme",\n  "KPlugin": {\n    "Category": "Plasma Theme",\n    "EnabledByDefault": true,\n    "Id": "%s",\n    "License": "GPL-3.0",\n    "Name": "%s",\n    "Version": "1.0"\n  },\n  "X-Plasma-API": "6.0"\n}\n' "$id" "$name" > "$dir/metadata.json"
           }
 
-          write_aurorae_metadata() {
-            local dir="$1" id="$2" name="$3"
-            [ -f "$dir/metadata.json" ] && return 0
-            printf '{\n  "KPackageStructure": "aurorae",\n  "KPlugin": {\n    "Category": "Plasma 6 Window Decorations",\n    "EnabledByDefault": true,\n    "Id": "%s",\n    "License": "GPL-3.0",\n    "Name": "%s",\n    "ServiceTypes": ["aurorae"],\n    "Version": "1.0"\n  }\n}\n' "$id" "$name" > "$dir/metadata.json"
+          sync_rice_ref() {
+            local src="$1" name="$2"
+            mkdir -p "$REFS_DIR/$name"
+            cp -a "$src/." "$REFS_DIR/$name/"
+            rm -rf "$REFS_DIR/$name/.git" "$REFS_DIR/$name/images" "$REFS_DIR/$name/screenshots" "$REFS_DIR/$name/docs/img"
           }
 
-          install_theme_1_whitesur() {
-            git clone --depth 1 https://github.com/vinceliuice/WhiteSur-kde.git "$THEMES_TMP/WhiteSur-kde"
-            local s="$THEMES_TMP/WhiteSur-kde"
+          install_rice_whitesur() {
+            git clone --depth 1 https://github.com/vinceliuice/WhiteSur-kde.git "$RICES_TMP/WhiteSur-kde"
+            local s="$RICES_TMP/WhiteSur-kde"
             cp -a "$s/color-schemes/." "$SHARE_DIR/color-schemes/"
             mkdir -p "$SHARE_DIR/plasma/desktoptheme/WhiteSur-dark"
             cp -a "$s/plasma/desktoptheme/WhiteSur-dark/." "$SHARE_DIR/plasma/desktoptheme/WhiteSur-dark/"
@@ -151,122 +153,81 @@ jobs:
             cp -f "$s/aurorae/metadata.json" "$SHARE_DIR/aurorae/themes/WhiteSur-dark/metadata.json"
             sed -i 's/"Id": "WhiteSur"/"Id": "WhiteSur-dark"/; s/"Name": "WhiteSur"/"Name": "WhiteSur-dark"/' \
               "$SHARE_DIR/aurorae/themes/WhiteSur-dark/metadata.json"
+            sync_rice_ref "$s" "WhiteSur-kde"
           }
 
-          install_theme_3_catppuccin() {
-            git clone --depth 1 https://github.com/catppuccin/kde.git "$THEMES_TMP/catppuccin-kde"
-            local s="$THEMES_TMP/catppuccin-kde"
-            cp -a "$s/generated/color-schemes/." "$SHARE_DIR/color-schemes/"
-            mkdir -p "$SHARE_DIR/aurorae/themes/CatppuccinMocha-Modern"
-            cp -a "$s/Resources/Aurorae/CatppuccinMocha-Modern/." "$SHARE_DIR/aurorae/themes/CatppuccinMocha-Modern/"
-            cp -f "$s/Resources/Aurorae/Common/Catppuccin-Modernrc" \
-              "$SHARE_DIR/aurorae/themes/CatppuccinMocha-Modern/CatppuccinMocha-Modernrc"
+          install_rice_nothing() {
+            git clone --depth 1 https://github.com/byteoverride/nothing-rice.git "$RICES_TMP/nothing-rice"
+            local s="$RICES_TMP/nothing-rice"
+            if [ -d "$s/files/home/.local/share/color-schemes" ]; then
+              cp -a "$s/files/home/.local/share/color-schemes/." "$SHARE_DIR/color-schemes/"
+            fi
+            if [ -d "$s/files/home/.local/share/aurorae/themes/NothingDots" ]; then
+              mkdir -p "$SHARE_DIR/aurorae/themes/NothingDots"
+              cp -a "$s/files/home/.local/share/aurorae/themes/NothingDots/." "$SHARE_DIR/aurorae/themes/NothingDots/"
+            fi
+            if [ -d "$SHARE_DIR/plasma/desktoptheme/WhiteSur-dark" ]; then
+              mkdir -p "$SHARE_DIR/plasma/desktoptheme/Nothing-dark"
+              cp -a "$SHARE_DIR/plasma/desktoptheme/WhiteSur-dark/." "$SHARE_DIR/plasma/desktoptheme/Nothing-dark/"
+              if [ -f "$s/files/overlays/WhiteSur-dark/widgets/tasks.svgz" ]; then
+                cp -f "$s/files/overlays/WhiteSur-dark/widgets/tasks.svgz" \
+                  "$SHARE_DIR/plasma/desktoptheme/Nothing-dark/widgets/tasks.svgz"
+              fi
+              rm -f "$SHARE_DIR/plasma/desktoptheme/Nothing-dark/metadata.json"
+              write_plasma_metadata "$SHARE_DIR/plasma/desktoptheme/Nothing-dark" "Nothing-dark" "Nothing Dark"
+            fi
+            sync_rice_ref "$s" "nothing-rice"
           }
 
-          install_theme_4_layan() {
-            git clone --depth 1 https://github.com/vinceliuice/Layan-kde.git "$THEMES_TMP/Layan-kde"
-            local s="$THEMES_TMP/Layan-kde"
-            cp -f "$s/color-schemes/Layan.colors" "$SHARE_DIR/color-schemes/"
-            mkdir -p "$SHARE_DIR/plasma/desktoptheme/Layan"
-            cp -a "$s/plasma/desktoptheme/common/." "$SHARE_DIR/plasma/desktoptheme/Layan/"
-            cp -a "$s/plasma/desktoptheme/Layan/." "$SHARE_DIR/plasma/desktoptheme/Layan/"
-            cp -f "$s/color-schemes/Layan.colors" "$SHARE_DIR/plasma/desktoptheme/Layan/colors"
-            cp -a "$s/Kvantum/Layan" "$SHARE_DIR/Kvantum/"
-            cp -a "$s/aurorae/themes/Layan" "$SHARE_DIR/aurorae/themes/"
+          install_rice_impasto() {
+            git clone --depth 1 https://github.com/andreumassanet/impasto.git "$RICES_TMP/impasto"
+            sync_rice_ref "$RICES_TMP/impasto" "impasto"
           }
 
-          install_theme_5_orchis() {
-            git clone --depth 1 https://github.com/vinceliuice/Orchis-kde.git "$THEMES_TMP/Orchis-kde"
-            local s="$THEMES_TMP/Orchis-kde"
-            cp -f "$s/color-schemes/OrchisDark.colors" "$SHARE_DIR/color-schemes/"
-            mkdir -p "$SHARE_DIR/plasma/desktoptheme/Orchis-dark"
-            cp -a "$s/plasma/desktoptheme/Orchis-dark/." "$SHARE_DIR/plasma/desktoptheme/Orchis-dark/"
-            cp -a "$s/plasma/desktoptheme/icons" "$SHARE_DIR/plasma/desktoptheme/Orchis-dark/"
-            cp -f "$s/color-schemes/OrchisDark.colors" "$SHARE_DIR/plasma/desktoptheme/Orchis-dark/colors"
-            write_plasma_metadata "$SHARE_DIR/plasma/desktoptheme/Orchis-dark" "Orchis-dark" "Orchis Dark"
-            cp -a "$s/Kvantum/Orchis" "$SHARE_DIR/Kvantum/"
-            cp -a "$s/aurorae/Orchis-dark" "$SHARE_DIR/aurorae/themes/"
-            write_aurorae_metadata "$SHARE_DIR/aurorae/themes/Orchis-dark" "Orchis-dark" "Orchis Dark"
+          install_rice_panacea() {
+            git clone --depth 1 https://github.com/EnsixD/Panacea.git "$RICES_TMP/Panacea"
+            sync_rice_ref "$RICES_TMP/Panacea" "Panacea"
           }
 
-          install_theme_6_colloid() {
-            git clone --depth 1 https://github.com/vinceliuice/Colloid-kde.git "$THEMES_TMP/Colloid-kde"
-            local s="$THEMES_TMP/Colloid-kde"
-            cp -f "$s/color-schemes/ColloidDark.colors" "$SHARE_DIR/color-schemes/"
-            mkdir -p "$SHARE_DIR/plasma/desktoptheme/Colloid-dark"
-            cp -a "$s/plasma/desktoptheme/Colloid-dark/." "$SHARE_DIR/plasma/desktoptheme/Colloid-dark/"
-            cp -a "$s/plasma/desktoptheme/icons" "$SHARE_DIR/plasma/desktoptheme/Colloid-dark/"
-            cp -a "$s/Kvantum/Colloid" "$SHARE_DIR/Kvantum/"
-            mkdir -p "$SHARE_DIR/aurorae/themes/Colloid-dark"
-            cp -a "$s/aurorae/Colloid-dark/." "$SHARE_DIR/aurorae/themes/Colloid-dark/"
-            cp -a "$s/aurorae/common/." "$SHARE_DIR/aurorae/themes/Colloid-dark/"
-            write_aurorae_metadata "$SHARE_DIR/aurorae/themes/Colloid-dark" "Colloid-dark" "Colloid Dark"
-          }
-
-          install_theme_7_darkly() {
-            git clone --depth 1 https://github.com/Bali10050/Darkly.git "$THEMES_TMP/Darkly"
-            local s="$THEMES_TMP/Darkly"
-            cp -f "$s/colors/Darkly.colors" "$SHARE_DIR/color-schemes/Darkly.colors"
-            mkdir -p "$SHARE_DIR/plasma/desktoptheme/darkly"
-            cp -a "$s/desktoptheme/dialogs" "$s/desktoptheme/widgets" "$s/desktoptheme/plasmarc" "$SHARE_DIR/plasma/desktoptheme/darkly/"
-            write_plasma_metadata "$SHARE_DIR/plasma/desktoptheme/darkly" "darkly" "Darkly"
-          }
-
-          install_theme_8_aritim() {
-            git clone --depth 1 https://github.com/Mrcuve0/Aritim-Dark.git "$THEMES_TMP/Aritim-Dark"
-            local s="$THEMES_TMP/Aritim-Dark/KDE"
-            cp -f "$s/colorScheme/AritimDark.colors" "$SHARE_DIR/color-schemes/AritimDark.colors"
-            mkdir -p "$SHARE_DIR/plasma/desktoptheme/Aritim-Dark"
-            cp -a "$s/plasmaTheme/Aritim-Dark-Rounded-Blur/." "$SHARE_DIR/plasma/desktoptheme/Aritim-Dark/"
-            write_plasma_metadata "$SHARE_DIR/plasma/desktoptheme/Aritim-Dark" "Aritim-Dark" "Aritim Dark"
-            mkdir -p "$SHARE_DIR/aurorae/themes/Aritim-Dark"
-            cp -a "$s/auroraeTheme/." "$SHARE_DIR/aurorae/themes/Aritim-Dark/"
-            write_aurorae_metadata "$SHARE_DIR/aurorae/themes/Aritim-Dark" "Aritim-Dark" "Aritim Dark"
-          }
-
-          install_theme_9_dracula() {
-            git clone --depth 1 https://github.com/igorpadua/Dracula-kde.git "$THEMES_TMP/Dracula-kde"
-            local s="$THEMES_TMP/Dracula-kde"
-            cp -f "$s/color-schemes/Dracula-kde.colors" "$SHARE_DIR/color-schemes/Dracula-kde.colors"
-            mkdir -p "$SHARE_DIR/plasma/desktoptheme/Dracula-kde"
-            cp -a "$s/plasma/desktoptheme/Dracula-kde/." "$SHARE_DIR/plasma/desktoptheme/Dracula-kde/"
-            write_plasma_metadata "$SHARE_DIR/plasma/desktoptheme/Dracula-kde" "Dracula-kde" "Dracula KDE"
-            cp -a "$s/Kvantum/Dracula-kde" "$SHARE_DIR/Kvantum/"
-            mkdir -p "$SHARE_DIR/aurorae/themes/Dracula-kde"
-            cp -a "$s/aurorae/themes/Dracula-kde/." "$SHARE_DIR/aurorae/themes/Dracula-kde/"
-            write_aurorae_metadata "$SHARE_DIR/aurorae/themes/Dracula-kde" "Dracula-kde" "Dracula KDE"
-          }
-
-          install_theme_10_utterly_nord() {
-            git clone --depth 1 https://github.com/HimDek/Utterly-Nord-Plasma.git "$THEMES_TMP/Utterly-Nord-Plasma"
-            local s="$THEMES_TMP/Utterly-Nord-Plasma"
+          install_rice_utterly_nord() {
+            git clone --depth 1 https://github.com/HimDek/Utterly-Nord-Plasma.git "$RICES_TMP/Utterly-Nord-Plasma"
+            local s="$RICES_TMP/Utterly-Nord-Plasma"
             cp -f "$s/UtterlyNord.colors" "$SHARE_DIR/color-schemes/UtterlyNord.colors"
             mkdir -p "$SHARE_DIR/Kvantum/Utterly-Nord"
             cp -a "$s/kvantum/." "$SHARE_DIR/Kvantum/Utterly-Nord/"
             mkdir -p "$SHARE_DIR/plasma/look-and-feel/Utterly-Nord"
             cp -a "$s/look-and-feel/." "$SHARE_DIR/plasma/look-and-feel/Utterly-Nord/"
+            sync_rice_ref "$s" "Utterly-Nord-Plasma"
+          }
+
+          install_rice_catppuccin() {
+            git clone --depth 1 https://github.com/catppuccin/kde.git "$RICES_TMP/catppuccin-kde"
+            local s="$RICES_TMP/catppuccin-kde"
+            cp -a "$s/generated/color-schemes/." "$SHARE_DIR/color-schemes/"
+            mkdir -p "$SHARE_DIR/aurorae/themes/CatppuccinMocha-Modern"
+            cp -a "$s/Resources/Aurorae/CatppuccinMocha-Modern/." "$SHARE_DIR/aurorae/themes/CatppuccinMocha-Modern/"
+            cp -f "$s/Resources/Aurorae/Common/Catppuccin-Modernrc" \
+              "$SHARE_DIR/aurorae/themes/CatppuccinMocha-Modern/CatppuccinMocha-Modernrc"
+            sync_rice_ref "$s" "catppuccin-kde"
           }
 
           for fn in \
-            install_theme_1_whitesur \
-            install_theme_3_catppuccin \
-            install_theme_4_layan \
-            install_theme_5_orchis \
-            install_theme_6_colloid \
-            install_theme_7_darkly \
-            install_theme_8_aritim \
-            install_theme_9_dracula \
-            install_theme_10_utterly_nord; do
+            install_rice_whitesur \
+            install_rice_nothing \
+            install_rice_impasto \
+            install_rice_panacea \
+            install_rice_utterly_nord \
+            install_rice_catppuccin; do
             echo ">>> Installing $fn..."
             set +e
             ( set -e; "$fn" )
             rc=$?
             set -e
             if [ "$rc" -ne 0 ]; then
-              echo "::warning::Optional theme step $fn failed (exit $rc); continuing ISO build"
+              echo "::warning::Optional rice step $fn failed (exit $rc); continuing ISO build"
             fi
           done
-          rm -rf "$THEMES_TMP"
+          rm -rf "$RICES_TMP"
 
           # Install Smart Video Wallpaper Reborn for Desktop & Lock Screen video wallpapers
           git clone --depth 1 https://github.com/luisbocanegra/plasma-smart-video-wallpaper-reborn.git /tmp/smart-video-wallpaper
@@ -294,7 +255,7 @@ jobs:
           sed -i 's/^iso_name=.*/iso_name="bluefire-os"/' /tmp/bluefire-profile/profiledef.sh
           sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' /tmp/bluefire-profile/profiledef.sh
           sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' /tmp/bluefire-profile/profiledef.sh
-          sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.4 Live Desktop"/' /tmp/bluefire-profile/profiledef.sh
+          sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.4.1 Live Desktop"/' /tmp/bluefire-profile/profiledef.sh
           sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '15')|" /tmp/bluefire-profile/profiledef.sh
           sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-theme-hub"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' /tmp/bluefire-profile/profiledef.sh
 
@@ -342,6 +303,13 @@ jobs:
           test -f /tmp/bluefire-profile/airootfs/usr/share/icons/hicolor/scalable/apps/bluefire-wallpaper-hub.svg
           test -f /tmp/bluefire-profile/airootfs/usr/share/icons/hicolor/scalable/apps/bluefire-theme-hub.svg
           test -f /tmp/bluefire-profile/airootfs/usr/share/icons/hicolor/scalable/apps/bluefire-layout.svg
+          for r in bluefire-default nothing-rice impasto-island panacea-pill whitesur-glass utterly-nord catppuccin-mocha; do
+            test -f "/tmp/bluefire-profile/airootfs/usr/share/bluefire/rices/$r/profile.json"
+            test -f "/tmp/bluefire-profile/airootfs/usr/share/bluefire/rices/$r/layout.js"
+            test -f "/tmp/bluefire-profile/airootfs/usr/share/bluefire/rices/$r/kwinrc"
+            python3 -m json.tool "/tmp/bluefire-profile/airootfs/usr/share/bluefire/rices/$r/profile.json" >/dev/null
+            python3 -m json.tool "/tmp/bluefire-profile/airootfs/usr/share/bluefire/rices/$r/kwinrc" >/dev/null
+          done
           echo "=== Validation passed ==="
 
       - name: Build ISO with mkarchiso
