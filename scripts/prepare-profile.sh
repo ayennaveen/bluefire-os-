@@ -18,8 +18,11 @@ rm -rf "$PROFILE_DIR" "$WORK_DIR" "$BUILD_LOGS" /tmp/nordic-kde /tmp/nordic /tmp
 mkdir -p "$BUILD_LOGS"
 cp -r /usr/share/archiso/configs/releng "$PROFILE_DIR"
 
-# Enable [multilib] repository in pacman.conf
+# Enable [multilib] repository and DisableDownloadTimeout in pacman.conf
 sed -i '/^#\[multilib\]$/{s/^#//;n;s/^#//}' "$PROFILE_DIR/pacman.conf"
+if ! grep -q '^DisableDownloadTimeout' "$PROFILE_DIR/pacman.conf"; then
+  sed -i '/^\[options\]/a DisableDownloadTimeout' "$PROFILE_DIR/pacman.conf"
+fi
 
 # Use custom pacman cache directory if configured
 if [ -n "$PKG_CACHE" ]; then
