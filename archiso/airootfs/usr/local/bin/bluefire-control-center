@@ -24,6 +24,9 @@ from PyQt6.QtWidgets import (
 )
 
 SVG_DIR = pathlib.Path("/usr/share/icons/hicolor/scalable/apps")
+GLASSY_MONITOR_ID = "org.muddyblack.glassySystemMonitor"
+GLASSY_MONITOR_PATH = pathlib.Path(f"/usr/share/plasma/plasmoids/{GLASSY_MONITOR_ID}")
+GLASSY_MONITOR_ICON = pathlib.Path(f"/usr/share/icons/hicolor/128x128/apps/{GLASSY_MONITOR_ID}.png")
 
 CARDS = [
     (
@@ -42,7 +45,7 @@ CARDS = [
     ),
     (
         "Theme Hub",
-        "Switch live across 10 Plasma themes or import .zip packs",
+        "Switch live across 5 Hyprland rices or restore default",
         "bluefire-theme-hub",
         ["/usr/local/bin/bluefire-theme-hub"],
         False,
@@ -53,6 +56,13 @@ CARDS = [
         "bluefire-layout",
         ["/usr/local/bin/bluefire-layout"],
         True,
+    ),
+    (
+        "Glassy System Monitor",
+        "Toggle live GPU-rendered CPU/RAM/Network glass desktop widget",
+        GLASSY_MONITOR_ID,
+        ["__TOGGLE_GLASSY_MONITOR__"],
+        False,
     ),
     (
         "Blue Fire App Hub",
@@ -122,10 +132,12 @@ QPushButton#SubBtn:hover {
 
 
 def load_icon(icon_name: str) -> QIcon:
-    """Resolve icon from custom scalable SVG path first, then active icon theme."""
+    """Resolve icon from custom scalable SVG/PNG paths first, then active icon theme."""
     svg_candidate = SVG_DIR / f"{icon_name}.svg"
     if svg_candidate.is_file():
         return QIcon(str(svg_candidate))
+    if icon_name == GLASSY_MONITOR_ID and GLASSY_MONITOR_ICON.is_file():
+        return QIcon(str(GLASSY_MONITOR_ICON))
     icon = QIcon.fromTheme(icon_name)
     if not icon.isNull():
         return icon
@@ -221,12 +233,80 @@ class ControlCenterWindow(QMainWindow):
                     )
                 )
                 actions.addWidget(qbtn)
-        actions.addStretch()
-        open_btn = QPushButton("Open")
-        open_btn.clicked.connect(lambda _c=False, c=cmd, t=in_terminal, n=name: self.launch_command(c, t, n))
-        actions.addWidget(open_btn)
+            actions.addStretch()
+            open_btn = QPushButton("Open")
+            open_btn.clicked.connect(lambda _c=False, c=cmd, t=in_terminal, n=name: self.launch_command(c, t, n))
+            actions.addWidget(open_btn)
+        elif cmd[0] == "__TOGGLE_GLASSY_MONITOR__":
+            t_btn = QPushButton("Toggle Desktop")
+            t_btn.clicked.connect(self.toggle_glassy_monitor)
+            p_btn = QPushButton("Preview")
+            p_btn.setObjectName("SubBtn")
+            p_btn.clicked.connect(self.launch_glassy_preview)
+            c_btn = QPushButton("Cava")
+            c_btn.setObjectName("SubBtn")
+            c_btn.clicked.connect(lambda _c=False: self.launch_command(["cava"], True, "Cava Visualizer"))
+            actions.addWidget(t_btn)
+            actions.addWidget(p_btn)
+            actions.addWidget(c_btn)
+            actions.addStretch()
+        else:
+            actions.addStretch()
+            open_btn = QPushButton("Open")
+            open_btn.clicked.connect(lambda _c=False, c=cmd, t=in_terminal, n=name: self.launch_command(c, t, n))
+            actions.addWidget(open_btn)
         outer.addLayout(actions)
         return card
+
+    def toggle_glassy_monitor(self) -> None:
+        local_path = pathlib.Path.home() / ".local" / "share" / "plasma" / "plasmoids" / GLASSY_MONITOR_ID
+        if not GLASSY_MONITOR_PATH.is_dir() and not local_path.is_dir():
+            self.status_label.setText("Glassy System Monitor plasmoid not installed; opening Plasma System Monitor.")
+            self.launch_command(["plasma-systemmonitor"], False, "Plasma System Monitor")
+            return
+        script = f"""
+var allDesktops = desktops();
+var removed = false;
+for (var i = 0; i < allDesktops.length; i++) {{
+    var widgets = allDesktops[i].widgets();
+    for (var j = 0; j < widgets.length; j++) {{
+        if (widgets[j].type === "{GLASSY_MONITOR_ID}") {{
+            widgets[j].remove();
+            removed = true;
+        }}
+    }}
+}}
+if (!removed && allDesktops.length > 0) {{
+    allDesktops[0].addWidget("{GLASSY_MONITOR_ID}", 40, 60, 440, 270);
+    print("ADDED");
+}} else if (removed) {{
+    print("REMOVED");
+}}
+"""
+        try:
+            res = subprocess.run(
+                ["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", script],
+                capture_output=True,
+                text=True,
+                timeout=8,
+            )
+            state = res.stdout.strip()
+            if "ADDED" in state:
+                self.status_label.setText("Added Glassy System Monitor widget to desktop")
+            elif "REMOVED" in state:
+                self.status_label.setText("Removed Glassy System Monitor widget from desktop")
+            else:
+                self.status_label.setText("Toggled Glassy System Monitor widget")
+        except Exception as exc:
+            self.status_label.setText(f"Failed to toggle Glassy System Monitor: {exc}")
+
+    def launch_glassy_preview(self) -> None:
+        local_path = pathlib.Path.home() / ".local" / "share" / "plasma" / "plasmoids" / GLASSY_MONITOR_ID
+        pkg = str(GLASSY_MONITOR_PATH if GLASSY_MONITOR_PATH.is_dir() else local_path)
+        if shutil.which("plasmoidviewer") and pathlib.Path(pkg).is_dir():
+            self.launch_command(["plasmoidviewer", "-a", pkg, "-f", "planar"], False, "Glassy System Monitor Preview")
+        else:
+            self.launch_command(["plasma-systemmonitor"], False, "Plasma System Monitor")
 
     def launch_command(self, cmd: list[str], in_terminal: bool, label: str) -> None:
         try:

@@ -1,0 +1,18 @@
+{
+  "id": "liquid-glass",
+  "order": 5,
+  "name": "Liquid Glass Capsule",
+  "subtitle": "Single bottom capsule dock/launcher with max refractive frosted blur & prismatic active borders",
+  "changes": "Single Bottom Capsule Dock + Max 15/15 Liquid Glass Blur (No Top Bar)",
+  "visual_diff": "Ultra-clean single centered bottom capsule dock with heavy 90%/82% frosted transparency",
+  "swatch": "#38bdf8",
+  "color_scheme": "LiquidGlassPrismatic",
+  "desktop_theme": "Nordic",
+  "icon_theme": "Tela-circle-blue-dark",
+  "kvantum": "Nordic",
+  "aurorae": "Nordic",
+  "accent": "#38bdf8",
+  "wallpaper_mode": "image",
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/Boxes.png",
+  "reference_repo": "sudarshanmg/liquid-glass"
+}

@@ -2,6 +2,6 @@
   "blur_enabled": true,
   "blur_strength": 15,
   "noise_strength": 2,
-  "opacity_active": 88,
-  "opacity_inactive": 80
+  "opacity_active": 90,
+  "opacity_inactive": 82
 }

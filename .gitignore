@@ -1,4 +1,6 @@
 *.iso
+*.iso.sha256
 *.iso-CHECKSUM
 out/
 work/
+pkg-cache/

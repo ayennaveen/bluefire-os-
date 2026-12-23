@@ -1,0 +1,18 @@
+{
+  "id": "hyde-core",
+  "order": 2,
+  "name": "HyDE Core (Arch Hyprland)",
+  "subtitle": "Sharp multi-theme dark aesthetic, compact Waybar-style top bar, custom launcher & terminal palette",
+  "changes": "Sharp Compact Top Bar + App Launcher + Tokyo-Arch Dark Palette",
+  "visual_diff": "No bottom dock — crisp 30px edge-to-edge top bar, sharp opacity, Arch dark tones",
+  "swatch": "#7aa2f7",
+  "color_scheme": "HyDECore",
+  "desktop_theme": "Nordic",
+  "icon_theme": "Tela-circle-blue-dark",
+  "kvantum": "Nordic",
+  "aurorae": "Nordic",
+  "accent": "#7aa2f7",
+  "wallpaper_mode": "image",
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/various-arch-1-4k.png",
+  "reference_repo": "HyDE-Project/HyDE"
+}

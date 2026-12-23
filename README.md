@@ -1,20 +1,26 @@
-# Blue Fire OS (v0.4.1 — Full Desktop Rice & Layout Swapper)
+# Blue Fire OS (v0.4.2 — 5 Hyprland / Liquid Glass Projects, Glassy Monitor & Offline Builder)
 
 [![Build Blue Fire OS ISO](https://github.com/ayennaveen/bluefire-os-/actions/workflows/build-arch-iso.yml/badge.svg)](https://github.com/ayennaveen/bluefire-os-/actions/workflows/build-arch-iso.yml)
 
-**Blue Fire OS v0.4.1** is a real-hardware daily-driver **Arch Linux (`archiso`)** live desktop distribution built around **KDE Plasma 6**, a **Full Desktop Rice & Layout Swapper** powered by **6 real GitHub rice projects**, a dedicated **PyQt6 Customization Suite** with custom `#007AFF` SVG logos, custom wallpapers + `.mp4`/`.webm` video lock screen/wallpapers, native Windows `.exe`/`.msi` Wine compatibility, gaming/performance tools, `cava`, `earlyoom`, and `zstd`-compressed builds.
+**Blue Fire OS v0.4.2** is a real-hardware daily-driver **Arch Linux (`archiso`)** live desktop distribution built around **KDE Plasma 6**, **5 visually distinct Hyprland / Liquid Glass desktop profiles**, **Glassy System Monitor**, a **PyQt6 Customization Suite** with custom `#007AFF` SVG logos, and an **offline/cached local ISO builder (`build-local.sh`)** alongside GitHub Actions CI.
 
-## What's New in v0.4.1
+## What's New in v0.4.2
 
-- **Full Desktop Rice & Layout Swapper (`bluefire-theme-hub`):**
-  Replaced skin-only theme switching with a live **Full Desktop Rice Engine** reading complete profiles from `/usr/share/bluefire/rices/` (`profile.json` + `layout.js` + `kwinrc`) that rebuilds panels, top bars, Dynamic Islands, docks, widgets, slideshow mode, KWin blur/opacity, borders, colors, icons, and wallpapers **with zero logout or reboot** (plus automatic snapshots in `~/.config/bluefire/theme-backup/` and **Restore Blue Fire Default**):
+- **5 Visually Distinct Hyprland / Liquid Glass Projects (`bluefire-theme-hub`):**
+  Every profile completely transforms the workspace structure, bar/dock geometry, active borders, KWin blur, wallpaper mode, and color scheme **with zero logout or reboot** (with automatic backups in `~/.config/bluefire/theme-backup/` and **Restore Blue Fire Default**):
   1. **Blue Fire Default (Windows 10):** Full-width bottom taskbar, left-aligned Start button, Nordic dark, `#007AFF`, `Tela-circle-blue-dark`.
-  2. **Nothing OS Rice (`byteoverride/nothing-rice`):** Monochrome near-black + `#d71921` red accent, **top bar with centered Dynamic Island**, floating centered **bottom dock**, `NothingDots` window decorations, and **slideshow** wallpaper mode.
-  3. **Hyprland Dynamic Island (`andreumassanet/impasto`):** Floating translucent **top Dynamic Island pill**, deep KWin blur, no bottom bar, and wallpaper **slideshow**.
-  4. **Hyprland One-Pill Shell (`EnsixD/Panacea`):** Ultra-minimal single floating **top pill bar**, high transparency, and dockless workspace.
-  5. **WhiteSur Liquid Glass (`vinceliuice/WhiteSur-kde`):** Translucent **macOS top menu bar** (`appmenu`) + centered **floating bottom dock** + frosted Liquid Glass blur.
-  6. **Utterly Nord Rice (`HimDek/Utterly-Nord-Plasma`):** Floating **Nord top bar** + rounded floating **bottom dock** + Nord blur and transparency.
-  7. **Catppuccin Mocha (`catppuccin/kde`):** Centered **floating pill bottom dock** + Catppuccin Mocha Blue palette and Aurorae borders.
+  2. **HyDE Core (`HyDE-Project/HyDE`):** Sharp multi-theme dark Arch aesthetic (`HyDECore`), compact top bar, crisp high-contrast window borders, terminal palette.
+  3. **ML4W Daily (`mylinuxforwork/dotfiles`):** Spacious structured daily-driver layout with left utility sidebar (`left` vertical panel), top bar (`ML4WMaterial`), and adaptive colors.
+  4. **End-4 Material 3 (`end-4/dots-hyprland`):** Futuristic Material Design 3 Quickshell feel (`End4Material3`) with floating translucent top pill bar, right sidebar rail, and fluid overview workspace.
+  5. **Liquid Glass (`sudarshanmg/liquid-glass`):** Single centered bottom **capsule dock/launcher**, prismatic cyan-blue active borders (`LiquidGlassPrismatic`), and high-strength GLSL-style frosted glass blur.
+  6. **Hydra Glass (`yogarajjuju/Hydra`):** OxygenOS 16-inspired liquid glass (`HydraOxygenGlass`) with floating top pill, live **Glassy System Monitor**, `cava` audio visualizer integration, bouncy physics, and desktop slideshow.
+- **Liquid Glass System Monitor (`Muddyblack/kde-glassy-system-monitor`):**
+  - Installed into `/usr/share/plasma/plasmoids/org.muddyblack.glassySystemMonitor` (plus Hyprland/Quickshell reference files under `/usr/share/bluefire/monitors/`).
+  - Launchable or toggled directly on the desktop from **Blue Fire Control Center** (`Toggle Desktop`, `Preview`, and `Cava` buttons).
+- **Offline & Cached Local ISO Builder ([build-local.sh](build-local.sh)):**
+  - Builds Blue Fire OS v0.4.2 locally on **Linux Mint / Ubuntu** (via privileged `archlinux:latest` Docker container) or natively on Arch Linux.
+  - Persists downloaded packages & cloned repos inside `./pkg-cache/` (or `$BLUEFIRE_PKG_CACHE`) so packages download **only once**, supports `--offline` rebuilds, and supports `--fast` (`zstd -Xcompression-level 1`) for rapid test iterations.
+  - Outputs the `.iso` and `.sha256` into `./out/` and prints ready-to-run VirtualBox launch commands.
 - **Dedicated PyQt6 Customization Suite (Custom `#007AFF` SVG Logos):**
   - **Blue Fire Control Center** ([bluefire-control-center](archiso/airootfs/usr/local/bin/bluefire-control-center))
   - **Blue Fire Glass Studio** ([bluefire-glass-studio](archiso/airootfs/usr/local/bin/bluefire-glass-studio))

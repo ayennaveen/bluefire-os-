@@ -1,0 +1,18 @@
+{
+  "id": "end4-material",
+  "order": 4,
+  "name": "End-4 Material 3 Shell",
+  "subtitle": "Futuristic Material Design 3 Quickshell feel with rounded translucent top pill & bottom overview dock",
+  "changes": "Floating Top M3 Pill + Floating Bottom App Pill + Material 3 Palette",
+  "visual_diff": "Symmetric compact top status pill + floating Material 3 bottom launcher dock",
+  "swatch": "#a8c7fa",
+  "color_scheme": "End4Material3",
+  "desktop_theme": "Nordic",
+  "icon_theme": "Tela-circle-blue-dark",
+  "kvantum": "Nordic",
+  "aurorae": "Nordic",
+  "accent": "#a8c7fa",
+  "wallpaper_mode": "image",
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/gruvbox_minimal_space.png",
+  "reference_repo": "end-4/dots-hyprland"
+}

@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Blue Fire Theme Hub
-GenericName=Full Desktop Rice & Layout Swapper
-Comment=Transform top bar, Dynamic Island, dock, blur, borders, icons, and slideshow live
+GenericName=Hyprland & Liquid Glass Rice Swapper
+Comment=Live-switch between 5 distinct Hyprland/Glass projects and Blue Fire Default
 Exec=/usr/local/bin/bluefire-theme-hub
 Icon=bluefire-theme-hub
 Terminal=false

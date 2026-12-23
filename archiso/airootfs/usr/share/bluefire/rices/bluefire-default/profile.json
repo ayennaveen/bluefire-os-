@@ -4,6 +4,7 @@
   "name": "Blue Fire Default (Windows 10)",
   "subtitle": "Full-width bottom taskbar, left-aligned Start menu, Nordic dark & #007AFF",
   "changes": "Bottom Taskbar + Left Start + Nordic Dark + Tela Blue Icons",
+  "visual_diff": "Classic Windows 10 full-width bottom bar with left-aligned Start & opaque readability",
   "swatch": "#007AFF",
   "color_scheme": "Nordic",
   "desktop_theme": "Nordic",

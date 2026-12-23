@@ -1,0 +1,18 @@
+{
+  "id": "ml4w-daily",
+  "order": 3,
+  "name": "ML4W Daily Driver",
+  "subtitle": "Spacious daily-driver layout with adaptive Material colors, floating top panel & left sidebar dock",
+  "changes": "Floating Top Bar + Left Vertical Sidebar Dock + Material Colors + Slideshow",
+  "visual_diff": "Dual-axis layout: left floating app rail + structured top bar + wallpaper slideshow",
+  "swatch": "#d0bcff",
+  "color_scheme": "ML4WMaterial",
+  "desktop_theme": "Nordic",
+  "icon_theme": "Tela-circle-blue-dark",
+  "kvantum": "Nordic",
+  "aurorae": "Nordic",
+  "accent": "#d0bcff",
+  "wallpaper_mode": "slideshow",
+  "wallpaper_dir": "/usr/share/wallpapers/BlueFire",
+  "reference_repo": "mylinuxforwork/dotfiles"
+}

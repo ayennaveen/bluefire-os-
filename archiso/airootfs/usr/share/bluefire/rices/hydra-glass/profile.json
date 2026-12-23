@@ -1,0 +1,18 @@
+{
+  "id": "hydra-glass",
+  "order": 6,
+  "name": "Hydra Oxygen Glass",
+  "subtitle": "OxygenOS 16-inspired liquid glass desktop with Glassy System Monitor, Cava audio visualizer & high blur",
+  "changes": "Floating Top Glass Bar + Bottom Dock + Glassy System Monitor + Cava Visualizer + Slideshow",
+  "visual_diff": "Dual frosted floating bars + embedded Glassy System Monitor + high-blur 88%/80% glass",
+  "swatch": "#00e5ff",
+  "color_scheme": "HydraOxygenGlass",
+  "desktop_theme": "Nordic",
+  "icon_theme": "Tela-circle-blue-dark",
+  "kvantum": "Nordic",
+  "aurorae": "Nordic",
+  "accent": "#00e5ff",
+  "wallpaper_mode": "slideshow",
+  "wallpaper_dir": "/usr/share/wallpapers/BlueFire",
+  "reference_repo": "yogarajjuju/Hydra"
+}

@@ -5,14 +5,17 @@ for (var i = 0; i < existing.length; i++) {
 
 var topBar = new Panel;
 topBar.location = "top";
-topBar.floating = true;
+topBar.floating = false;
 topBar.lengthMode = "fill";
 topBar.alignment = "center";
 topBar.hiding = "none";
-topBar.height = 34;
+topBar.height = 30;
 
-topBar.addWidget("org.kde.plasma.kickoff");
+topBar.addWidget("org.kde.plasma.kickerdash");
 topBar.addWidget("org.kde.plasma.pager");
+var tasks = topBar.addWidget("org.kde.plasma.icontasks");
+tasks.currentConfigGroup = ["General"];
+tasks.writeConfig("fill", false);
 var spL = topBar.addWidget("org.kde.plasma.panelspacer");
 spL.currentConfigGroup = ["General"];
 spL.writeConfig("expanding", true);
@@ -22,16 +25,4 @@ spR.currentConfigGroup = ["General"];
 spR.writeConfig("expanding", true);
 topBar.addWidget("org.kde.plasma.systemmonitor.cpu");
 topBar.addWidget("org.kde.plasma.systemtray");
-
-var dock = new Panel;
-dock.location = "bottom";
-dock.floating = true;
-dock.lengthMode = "fit";
-dock.alignment = "center";
-dock.hiding = "none";
-dock.height = 50;
-
-var dockTasks = dock.addWidget("org.kde.plasma.icontasks");
-dockTasks.currentConfigGroup = ["General"];
-dockTasks.writeConfig("fill", false);
-dock.addWidget("org.kde.plasma.showdesktop");
+topBar.addWidget("org.kde.plasma.showdesktop");

@@ -286,8 +286,8 @@ def apply_rice_profile(rice: dict) -> list[str]:
 
     # 7. Rebuild entire Plasma panel/top-bar/dock/island layout live
     layout_js = rice["_layout_js"]
-    has_nothing_island = _exists_dir(plasmoid_roots, "org.omar.nothingisland")
-    layout_js = layout_js.replace("__USE_NOTHING_ISLAND__", "true" if has_nothing_island else "false")
+    has_glassy_monitor = _exists_dir(plasmoid_roots, "org.muddyblack.glassySystemMonitor")
+    layout_js = layout_js.replace("__USE_GLASSY_MONITOR__", "true" if has_glassy_monitor else "false")
     ok, _ = run_cmd(
         ["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", layout_js],
         timeout=15,
@@ -320,10 +320,10 @@ class ThemeHubWindow(QMainWindow):
 
         top = QHBoxLayout()
         hdr = QVBoxLayout()
-        title = QLabel("Blue Fire Theme Hub — Full Rice & Layout Swapper")
+        title = QLabel("Blue Fire Theme Hub — Full Hyprland & Liquid Glass Rice Swapper")
         title.setObjectName("Title")
         sub = QLabel(
-            "One-click live transformation: top bar, Dynamic Island, dock, blur, borders, icons & slideshow (no reboot)."
+            "One-click live transformation across 5 distinct Hyprland projects + Blue Fire Default (zero logout)."
         )
         sub.setObjectName("Subtitle")
         hdr.addWidget(title)
@@ -387,6 +387,13 @@ class ThemeHubWindow(QMainWindow):
         changes.setObjectName("ChangesPill")
         changes.setAlignment(Qt.AlignmentFlag.AlignLeft)
         outer.addWidget(changes)
+
+        visual_diff = rice.get("visual_diff", "")
+        if visual_diff:
+            diff_lbl = QLabel(f"Why it looks different: {visual_diff}")
+            diff_lbl.setObjectName("Subtitle")
+            diff_lbl.setWordWrap(True)
+            outer.addWidget(diff_lbl)
 
         btn_row = QHBoxLayout()
         repo_lbl = QLabel(f"Ref: {rice.get('reference_repo', 'Blue Fire OS')}")
