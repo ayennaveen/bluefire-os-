@@ -4,6 +4,6 @@ Name=Blue Fire Layout Switcher
 GenericName=Taskbar Layout Switcher
 Comment=Switch live between Windows 10, Windows 11, and macOS Dock layouts
 Exec=/usr/local/bin/bluefire-layout
-Icon=preferences-desktop-display
+Icon=bluefire-layout
 Terminal=true
 Categories=Settings;System;DesktopSettings;

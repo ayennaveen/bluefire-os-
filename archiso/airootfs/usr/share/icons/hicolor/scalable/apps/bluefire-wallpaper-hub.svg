@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg-wh" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="mtn-wh" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0055cc"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="18" width="108" height="92" rx="20" fill="url(#bg-wh)" stroke="#007AFF" stroke-width="4"/>
+  <path d="M18 96 L48 56 L68 80 L84 62 L110 96 Z" fill="url(#mtn-wh)" opacity="0.85"/>
+  <circle cx="88" cy="44" r="18" fill="#0f172a" stroke="#38bdf8" stroke-width="3.5"/>
+  <circle cx="88" cy="44" r="23" fill="none" stroke="#007AFF" stroke-width="2" stroke-dasharray="10 6"/>
+  <polygon points="83,35 83,53 98,44" fill="#007AFF"/>
+</svg>

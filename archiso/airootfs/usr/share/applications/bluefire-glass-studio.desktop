@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Blue Fire Glass Studio
+GenericName=KWin Blur & Transparency Studio
+Comment=Customize live KWin blur strength, noise, window opacity, presets, and auto-pause
+Exec=/usr/local/bin/bluefire-glass-studio
+Icon=bluefire-glass-studio
+Terminal=false
+Categories=Settings;DesktopSettings;

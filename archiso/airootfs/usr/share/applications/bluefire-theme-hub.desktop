@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Blue Fire Theme Hub
+GenericName=One-Click Plasma Theme Switcher
+Comment=Switch live between 10 KDE Plasma themes or import custom theme packs
+Exec=/usr/local/bin/bluefire-theme-hub
+Icon=bluefire-theme-hub
+Terminal=false
+Categories=Settings;DesktopSettings;

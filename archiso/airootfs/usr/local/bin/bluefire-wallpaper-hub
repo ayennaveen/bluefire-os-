@@ -1,0 +1,446 @@
+#!/usr/bin/env python3
+"""Blue Fire Wallpaper Hub — Desktop & Lock Screen image/video wallpaper manager."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QIcon, QPixmap
+from PyQt6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QComboBox,
+    QFileDialog,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
+
+SYSTEM_WALLPAPER_DIR = pathlib.Path("/usr/share/wallpapers/BlueFire")
+USER_WALLPAPER_DIR = pathlib.Path.home() / "Pictures" / "Wallpapers"
+THUMB_CACHE_DIR = pathlib.Path.home() / ".cache" / "bluefire" / "thumbs"
+SVWR_PLUGIN = "luisbocanegra.smart.video.wallpaper.reborn"
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+VIDEO_EXTS = {".mp4", ".webm"}
+ICON_PATH = "/usr/share/icons/hicolor/scalable/apps/bluefire-wallpaper-hub.svg"
+
+DARK_STYLE = """
+QMainWindow, QWidget {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 13px;
+}
+QFrame#Card {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+}
+QLabel#Title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+QLabel#Subtitle {
+    color: #94a3b8;
+    font-size: 12px;
+}
+QPushButton {
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: #f8fafc;
+    font-weight: 600;
+}
+QPushButton:hover {
+    border-color: #007AFF;
+    background-color: #1d2d44;
+}
+QPushButton#PrimaryBtn {
+    background-color: #007AFF;
+    border-color: #007AFF;
+    color: #ffffff;
+}
+QPushButton#PrimaryBtn:hover {
+    background-color: #1a88ff;
+}
+QComboBox {
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 5px 10px;
+    color: #f8fafc;
+}
+QCheckBox {
+    spacing: 8px;
+    font-weight: 600;
+}
+QCheckBox::indicator {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 1px solid #475569;
+    background: #0f172a;
+}
+QCheckBox::indicator:checked {
+    background: #007AFF;
+    border-color: #38bdf8;
+}
+QScrollArea {
+    border: none;
+    background: transparent;
+}
+"""
+
+
+def run_cmd(cmd: list[str]) -> tuple[int, str]:
+    """Run an external command safely and return exit code + stdout."""
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+        return res.returncode, res.stdout.strip()
+    except Exception:
+        return 1, ""
+
+
+def kwrite_nested(file_name: str, groups: list[str], key: str, value: str) -> None:
+    """Write a nested KConfig value using kwriteconfig6."""
+    cmd = ["kwriteconfig6", "--file", file_name]
+    for grp in groups:
+        cmd.extend(["--group", grp])
+    cmd.extend(["--key", key, value])
+    run_cmd(cmd)
+
+
+def build_video_urls_json(path: pathlib.Path) -> str:
+    """Build Smart Video Wallpaper Reborn VideoUrls JSON payload."""
+    payload = [
+        {
+            "filename": path.as_uri(),
+            "enabled": True,
+            "duration": 0,
+            "customDuration": 0,
+            "playbackRate": 0.0,
+            "alternativePlaybackRate": 0.0,
+            "loop": True,
+            "dayNightPhase": 0,
+        }
+    ]
+    return json.dumps(payload)
+
+
+def get_video_thumbnail(video_path: pathlib.Path) -> QPixmap:
+    """Extract and cache a single preview frame for video files when ffmpeg is available."""
+    THUMB_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    digest = hashlib.sha256(str(video_path).encode("utf-8")).hexdigest()[:16]
+    thumb_path = THUMB_CACHE_DIR / f"{digest}.jpg"
+    if not thumb_path.exists() and shutil.which("ffmpeg"):
+        run_cmd(
+            [
+                "ffmpeg",
+                "-y",
+                "-ss",
+                "00:00:01",
+                "-i",
+                str(video_path),
+                "-frames:v",
+                "1",
+                "-q:v",
+                "5",
+                str(thumb_path),
+            ]
+        )
+    if thumb_path.exists():
+        pix = QPixmap(str(thumb_path))
+        if not pix.isNull():
+            return pix
+    return QPixmap()
+
+
+class WallpaperHubWindow(QMainWindow):
+    """Main PyQt6 window for Blue Fire Wallpaper Hub."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("Blue Fire Wallpaper Hub")
+        self.setMinimumSize(940, 660)
+        icon = QIcon.fromTheme("bluefire-wallpaper-hub")
+        if icon.isNull() and os.path.exists(ICON_PATH):
+            icon = QIcon(ICON_PATH)
+        self.setWindowIcon(icon)
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(20, 20, 20, 20)
+        root.setSpacing(14)
+
+        top_bar = QHBoxLayout()
+        title_box = QVBoxLayout()
+        title = QLabel("Blue Fire Wallpaper Hub")
+        title.setObjectName("Title")
+        subtitle = QLabel(
+            "Browse /usr/share/wallpapers/BlueFire and ~/Pictures/Wallpapers for images & Smart Video loops."
+        )
+        subtitle.setObjectName("Subtitle")
+        title_box.addWidget(title)
+        title_box.addWidget(subtitle)
+        top_bar.addLayout(title_box)
+        top_bar.addStretch()
+
+        import_btn = QPushButton("Import Media")
+        import_btn.setObjectName("PrimaryBtn")
+        import_btn.clicked.connect(self.import_media)
+        refresh_btn = QPushButton("Refresh")
+        refresh_btn.clicked.connect(self.populate_grid)
+        top_bar.addWidget(import_btn)
+        top_bar.addWidget(refresh_btn)
+        root.addLayout(top_bar)
+
+        video_card = QFrame()
+        video_card.setObjectName("Card")
+        v_layout = QHBoxLayout(video_card)
+        v_layout.setContentsMargins(16, 12, 16, 12)
+        v_layout.setSpacing(18)
+
+        self.mute_cb = QCheckBox("Mute Video Audio")
+        self.mute_cb.setChecked(True)
+        self.pause_cb = QCheckBox("Pause on Maximize / Fullscreen")
+        self.pause_cb.setChecked(True)
+
+        speed_lbl = QLabel("Speed:")
+        self.speed_combo = QComboBox()
+        for label, val in [("0.5x", "0.5"), ("0.75x", "0.75"), ("1.0x", "1.0"), ("1.25x", "1.25"), ("1.5x", "1.5"), ("2.0x", "2.0")]:
+            self.speed_combo.addItem(label, val)
+        self.speed_combo.setCurrentIndex(2)
+
+        apply_vid_btn = QPushButton("Apply Video Options")
+        apply_vid_btn.clicked.connect(self.apply_video_options_only)
+
+        v_layout.addWidget(QLabel("Smart Video Controls:"))
+        v_layout.addWidget(self.mute_cb)
+        v_layout.addWidget(self.pause_cb)
+        v_layout.addWidget(speed_lbl)
+        v_layout.addWidget(self.speed_combo)
+        v_layout.addStretch()
+        v_layout.addWidget(apply_vid_btn)
+        root.addWidget(video_card)
+
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.grid_host = QWidget()
+        self.grid = QGridLayout(self.grid_host)
+        self.grid.setSpacing(14)
+        self.scroll.setWidget(self.grid_host)
+        root.addWidget(self.scroll)
+
+        self.status_label = QLabel("Ready")
+        self.status_label.setObjectName("Subtitle")
+        root.addWidget(self.status_label)
+
+        self.populate_grid()
+
+    def _scan_media(self) -> list[pathlib.Path]:
+        USER_WALLPAPER_DIR.mkdir(parents=True, exist_ok=True)
+        found: list[pathlib.Path] = []
+        valid_exts = IMAGE_EXTS | VIDEO_EXTS
+        for directory in (SYSTEM_WALLPAPER_DIR, USER_WALLPAPER_DIR):
+            if not directory.is_dir():
+                continue
+            for item in sorted(directory.iterdir(), key=lambda p: p.name.lower()):
+                if item.is_file() and item.suffix.lower() in valid_exts:
+                    found.append(item)
+        return found
+
+    def populate_grid(self) -> None:
+        while self.grid.count():
+            item = self.grid.takeAt(0)
+            if item and item.widget():
+                item.widget().deleteLater()
+
+        media = self._scan_media()
+        if not media:
+            empty = QLabel("No wallpapers found. Use 'Import Media' to add images or .mp4/.webm videos.")
+            empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self.grid.addWidget(empty, 0, 0)
+            return
+
+        for idx, path in enumerate(media):
+            card = self._build_card(path)
+            self.grid.addWidget(card, idx // 3, idx % 3)
+        self.status_label.setText(f"Loaded {len(media)} media items")
+
+    def _build_card(self, path: pathlib.Path) -> QFrame:
+        is_video = path.suffix.lower() in VIDEO_EXTS
+        card = QFrame()
+        card.setObjectName("Card")
+        layout = QVBoxLayout(card)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(8)
+
+        thumb = QLabel()
+        thumb.setFixedHeight(140)
+        thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        thumb.setStyleSheet("background-color: #0f172a; border-radius: 10px; border: 1px solid #334155;")
+
+        pix = get_video_thumbnail(path) if is_video else QPixmap(str(path))
+        if not pix.isNull():
+            scaled = pix.scaled(
+                250,
+                140,
+                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            thumb.setPixmap(scaled)
+        else:
+            thumb.setText("VIDEO LOOP" if is_video else path.name)
+            thumb.setStyleSheet(
+                "background-color: #0f172a; color: #38bdf8; font-weight: 700; "
+                "border-radius: 10px; border: 1px solid #007AFF;"
+            )
+        layout.addWidget(thumb)
+
+        meta_row = QHBoxLayout()
+        name_lbl = QLabel(path.name)
+        name_lbl.setStyleSheet("font-weight: 600;")
+        name_lbl.setWordWrap(False)
+        badge = QLabel("VIDEO" if is_video else "IMAGE")
+        badge.setStyleSheet(
+            f"background-color: {'#007AFF' if is_video else '#334155'}; "
+            "color: #ffffff; border-radius: 6px; padding: 2px 7px; font-size: 11px; font-weight: 700;"
+        )
+        meta_row.addWidget(name_lbl, 1)
+        meta_row.addWidget(badge)
+        layout.addLayout(meta_row)
+
+        btns = QHBoxLayout()
+        btns.setSpacing(6)
+        b_desk = QPushButton("Desktop")
+        b_lock = QPushButton("Lock")
+        b_both = QPushButton("Both")
+        b_both.setObjectName("PrimaryBtn")
+        b_desk.clicked.connect(lambda _c=False, p=path: self.apply_media(p, desktop=True, lock=False))
+        b_lock.clicked.connect(lambda _c=False, p=path: self.apply_media(p, desktop=False, lock=True))
+        b_both.clicked.connect(lambda _c=False, p=path: self.apply_media(p, desktop=True, lock=True))
+        btns.addWidget(b_desk)
+        btns.addWidget(b_lock)
+        btns.addWidget(b_both)
+        layout.addLayout(btns)
+        return card
+
+    def _video_settings(self) -> tuple[int, str, int]:
+        mute_mode = 5 if self.mute_cb.isChecked() else 4
+        speed = str(self.speed_combo.currentData() or "1.0")
+        pause_mode = 0 if self.pause_cb.isChecked() else 3
+        return mute_mode, speed, pause_mode
+
+    def _apply_desktop_video(self, path: pathlib.Path | None) -> None:
+        mute_mode, speed, pause_mode = self._video_settings()
+        if path is not None:
+            urls_js = json.dumps(build_video_urls_json(path))
+            set_plugin_js = f'd.wallpaperPlugin = "{SVWR_PLUGIN}";\n    d.writeConfig("VideoUrls", {urls_js});'
+        else:
+            set_plugin_js = ""
+        script = f"""
+var allDesktops = desktops();
+for (var i = 0; i < allDesktops.length; i++) {{
+    var d = allDesktops[i];
+    if ({'true' if path is not None else 'false'} || d.wallpaperPlugin === "{SVWR_PLUGIN}") {{
+        d.currentConfigGroup = ["Wallpaper", "{SVWR_PLUGIN}", "General"];
+        {set_plugin_js}
+        d.writeConfig("MuteMode", {mute_mode});
+        d.writeConfig("PlaybackRate", {speed});
+        d.writeConfig("PauseMode", {pause_mode});
+        d.writeConfig("ResumeLastVideo", true);
+    }}
+}}
+"""
+        run_cmd(["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", script])
+
+    def _apply_lock_video(self, path: pathlib.Path | None) -> None:
+        mute_mode, speed, pause_mode = self._video_settings()
+        groups = ["Greeter", "Wallpaper", SVWR_PLUGIN, "General"]
+        if path is not None:
+            kwrite_nested("kscreenlockerrc", ["Greeter"], "WallpaperPlugin", SVWR_PLUGIN)
+            kwrite_nested("kscreenlockerrc", groups, "VideoUrls", build_video_urls_json(path))
+        kwrite_nested("kscreenlockerrc", groups, "MuteMode", str(mute_mode))
+        kwrite_nested("kscreenlockerrc", groups, "PlaybackRate", speed)
+        kwrite_nested("kscreenlockerrc", groups, "PauseMode", str(pause_mode))
+        kwrite_nested("kscreenlockerrc", groups, "ResumeLastVideo", "true")
+
+    def apply_media(self, path: pathlib.Path, desktop: bool, lock: bool) -> None:
+        is_video = path.suffix.lower() in VIDEO_EXTS
+        if desktop:
+            if is_video:
+                self._apply_desktop_video(path)
+            else:
+                run_cmd(["plasma-apply-wallpaperimage", str(path)])
+        if lock:
+            if is_video:
+                self._apply_lock_video(path)
+            else:
+                kwrite_nested("kscreenlockerrc", ["Greeter"], "WallpaperPlugin", "org.kde.image")
+                kwrite_nested(
+                    "kscreenlockerrc",
+                    ["Greeter", "Wallpaper", "org.kde.image", "General"],
+                    "Image",
+                    path.as_uri(),
+                )
+        target = "Desktop + Lock Screen" if (desktop and lock) else ("Desktop" if desktop else "Lock Screen")
+        self.status_label.setText(f"Applied {path.name} to {target}")
+
+    def apply_video_options_only(self) -> None:
+        self._apply_desktop_video(None)
+        self._apply_lock_video(None)
+        mute_state = "Muted" if self.mute_cb.isChecked() else "Audio On"
+        self.status_label.setText(f"Updated Smart Video settings ({mute_state}, {self.speed_combo.currentText()})")
+
+    def import_media(self) -> None:
+        files, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Import Wallpaper Image or Video",
+            str(pathlib.Path.home()),
+            "Wallpapers (*.png *.jpg *.jpeg *.webp *.mp4 *.webm)",
+        )
+        if not files:
+            return
+        USER_WALLPAPER_DIR.mkdir(parents=True, exist_ok=True)
+        imported = 0
+        for src_str in files:
+            src = pathlib.Path(src_str)
+            if not src.is_file() or src.suffix.lower() not in (IMAGE_EXTS | VIDEO_EXTS):
+                continue
+            dest = USER_WALLPAPER_DIR / src.name
+            counter = 1
+            while dest.exists():
+                dest = USER_WALLPAPER_DIR / f"{src.stem}_{counter}{src.suffix}"
+                counter += 1
+            shutil.copy2(src, dest)
+            imported += 1
+        self.populate_grid()
+        self.status_label.setText(f"Imported {imported} file(s) into {USER_WALLPAPER_DIR}")
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    app.setStyleSheet(DARK_STYLE)
+    win = WallpaperHubWindow()
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

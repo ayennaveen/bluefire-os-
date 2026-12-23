@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Blue Fire Wallpaper Hub
+GenericName=Desktop & Lock Screen Media Manager
+Comment=Set image and Smart Video wallpapers for Desktop and Lock Screen
+Exec=/usr/local/bin/bluefire-wallpaper-hub
+Icon=bluefire-wallpaper-hub
+Terminal=false
+Categories=Settings;DesktopSettings;

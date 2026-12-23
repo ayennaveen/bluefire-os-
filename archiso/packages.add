@@ -71,3 +71,8 @@ wine-mono
 wine-gecko
 lib32-vkd3d
 protontricks
+
+# Blue Fire Customization Suite, Visualizer & Memory Guard
+python-pyqt6
+cava
+earlyoom

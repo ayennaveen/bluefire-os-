@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Blue Fire Control Center — Unified customization and maintenance dashboard."""
+
+from __future__ import annotations
+
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+
+from PyQt6.QtCore import QSize
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+SVG_DIR = pathlib.Path("/usr/share/icons/hicolor/scalable/apps")
+
+CARDS = [
+    (
+        "Glass Studio",
+        "Customize blur strength, noise, window opacity & presets",
+        "bluefire-glass-studio",
+        ["/usr/local/bin/bluefire-glass-studio"],
+        False,
+    ),
+    (
+        "Wallpaper Hub",
+        "Apply Blue Fire image & .mp4/.webm video wallpapers",
+        "bluefire-wallpaper-hub",
+        ["/usr/local/bin/bluefire-wallpaper-hub"],
+        False,
+    ),
+    (
+        "Theme Hub",
+        "Switch live across 10 Plasma themes or import .zip packs",
+        "bluefire-theme-hub",
+        ["/usr/local/bin/bluefire-theme-hub"],
+        False,
+    ),
+    (
+        "Layout Switcher",
+        "Switch live between Windows 10, Windows 11 & macOS Dock",
+        "bluefire-layout",
+        ["/usr/local/bin/bluefire-layout"],
+        True,
+    ),
+    (
+        "Blue Fire App Hub",
+        "Install Gaming Suite, Blender, NVIDIA, Office & Utilities",
+        "system-software-install",
+        ["/usr/local/bin/bluefire-apps"],
+        True,
+    ),
+    (
+        "System Cleaner",
+        "Clean pacman cache, orphans, journals & Flatpak runtimes",
+        "user-trash",
+        ["/usr/local/bin/bluefire-clean"],
+        True,
+    ),
+    (
+        "Liquid Glass Toggle",
+        "Quick-toggle KWin blur between Liquid Glass and Performance Mode",
+        "preferences-desktop-effects",
+        ["/usr/local/bin/bluefire-glass-toggle"],
+        False,
+    ),
+]
+
+DARK_STYLE = """
+QMainWindow, QWidget {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 13px;
+}
+QFrame#Card {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 16px;
+}
+QLabel#Title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+QLabel#Subtitle {
+    color: #94a3b8;
+    font-size: 12px;
+}
+QPushButton {
+    background-color: #007AFF;
+    border: 1px solid #007AFF;
+    border-radius: 9px;
+    padding: 8px 14px;
+    color: #ffffff;
+    font-weight: 600;
+}
+QPushButton:hover {
+    background-color: #1a88ff;
+}
+QPushButton#SubBtn {
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    color: #e2e8f0;
+    padding: 5px 10px;
+}
+QPushButton#SubBtn:hover {
+    border-color: #007AFF;
+}
+"""
+
+
+def load_icon(icon_name: str) -> QIcon:
+    """Resolve icon from custom scalable SVG path first, then active icon theme."""
+    svg_candidate = SVG_DIR / f"{icon_name}.svg"
+    if svg_candidate.is_file():
+        return QIcon(str(svg_candidate))
+    icon = QIcon.fromTheme(icon_name)
+    if not icon.isNull():
+        return icon
+    return QIcon.fromTheme("preferences-system")
+
+
+def read_os_banner() -> str:
+    """Read Blue Fire OS version line from /etc/os-release."""
+    try:
+        for line in pathlib.Path("/etc/os-release").read_text(encoding="utf-8").splitlines():
+            if line.startswith("PRETTY_NAME="):
+                return line.split("=", 1)[1].strip().strip('"')
+    except Exception:
+        pass
+    return "Blue Fire OS 0.4"
+
+
+class ControlCenterWindow(QMainWindow):
+    """Main PyQt6 window for Blue Fire Control Center."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("Blue Fire Control Center")
+        self.setMinimumSize(880, 620)
+        self.setWindowIcon(load_icon("bluefire-control-center"))
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(22, 22, 22, 22)
+        root.setSpacing(16)
+
+        header = QHBoxLayout()
+        logo = QLabel()
+        logo.setPixmap(load_icon("bluefire-control-center").pixmap(QSize(52, 52)))
+        header.addWidget(logo)
+
+        hdr_text = QVBoxLayout()
+        title = QLabel("Blue Fire Control Center")
+        title.setObjectName("Title")
+        sub = QLabel(f"{read_os_banner()} — Unified Customization, Layout & System Suite")
+        sub.setObjectName("Subtitle")
+        hdr_text.addWidget(title)
+        hdr_text.addWidget(sub)
+        header.addLayout(hdr_text, 1)
+        root.addLayout(header)
+
+        grid = QGridLayout()
+        grid.setSpacing(14)
+        for idx, (name, desc, icon_name, cmd, in_terminal) in enumerate(CARDS):
+            card = self._build_card(name, desc, icon_name, cmd, in_terminal)
+            grid.addWidget(card, idx // 2, idx % 2)
+        root.addLayout(grid, 1)
+
+        self.status_label = QLabel("Select a tool to launch")
+        self.status_label.setObjectName("Subtitle")
+        root.addWidget(self.status_label)
+
+    def _build_card(
+        self, name: str, desc: str, icon_name: str, cmd: list[str], in_terminal: bool
+    ) -> QFrame:
+        card = QFrame()
+        card.setObjectName("Card")
+        outer = QVBoxLayout(card)
+        outer.setContentsMargins(16, 16, 16, 16)
+        outer.setSpacing(10)
+
+        top = QHBoxLayout()
+        top.setSpacing(12)
+        icon_lbl = QLabel()
+        icon_lbl.setPixmap(load_icon(icon_name).pixmap(QSize(44, 44)))
+        top.addWidget(icon_lbl)
+
+        txt = QVBoxLayout()
+        title_lbl = QLabel(name)
+        title_lbl.setStyleSheet("font-size: 16px; font-weight: 700; color: #f8fafc;")
+        desc_lbl = QLabel(desc)
+        desc_lbl.setObjectName("Subtitle")
+        desc_lbl.setWordWrap(True)
+        txt.addWidget(title_lbl)
+        txt.addWidget(desc_lbl)
+        top.addLayout(txt, 1)
+        outer.addLayout(top)
+
+        actions = QHBoxLayout()
+        if cmd[0].endswith("bluefire-layout"):
+            for lbl, flag in [("Win 10", "--win10"), ("Win 11", "--win11"), ("macOS", "--macos")]:
+                qbtn = QPushButton(lbl)
+                qbtn.setObjectName("SubBtn")
+                qbtn.clicked.connect(
+                    lambda _c=False, f=flag, title=lbl: self.launch_command(
+                        ["/usr/local/bin/bluefire-layout", f], False, f"Layout: {title}"
+                    )
+                )
+                actions.addWidget(qbtn)
+        actions.addStretch()
+        open_btn = QPushButton("Open")
+        open_btn.clicked.connect(lambda _c=False, c=cmd, t=in_terminal, n=name: self.launch_command(c, t, n))
+        actions.addWidget(open_btn)
+        outer.addLayout(actions)
+        return card
+
+    def launch_command(self, cmd: list[str], in_terminal: bool, label: str) -> None:
+        try:
+            if in_terminal:
+                if shutil.which("konsole"):
+                    subprocess.Popen(["konsole", "-e", *cmd], start_new_session=True)
+                elif shutil.which("kioclient"):
+                    desktop_name = f"{pathlib.Path(cmd[0]).name}.desktop"
+                    subprocess.Popen(["kioclient", "exec", f"/usr/share/applications/{desktop_name}"], start_new_session=True)
+                else:
+                    subprocess.Popen(cmd, start_new_session=True)
+            else:
+                subprocess.Popen(cmd, start_new_session=True)
+            self.status_label.setText(f"Launched {label}")
+        except Exception as exc:
+            self.status_label.setText(f"Failed to launch {label}: {exc}")
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    app.setStyleSheet(DARK_STYLE)
+    win = ControlCenterWindow()
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

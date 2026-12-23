@@ -1,0 +1,480 @@
+#!/usr/bin/env python3
+"""Blue Fire Glass Studio — Live KWin blur, noise, opacity, and auto-pause controller."""
+
+from __future__ import annotations
+
+import configparser
+import os
+import pathlib
+import signal
+import subprocess
+import sys
+import time
+
+from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QSlider,
+    QVBoxLayout,
+    QWidget,
+)
+
+CONFIG_DIR = pathlib.Path.home() / ".config" / "bluefire"
+STUDIO_CONF = CONFIG_DIR / "glass-studio.conf"
+GUARD_PID = CONFIG_DIR / "glass-guard.pid"
+GUARD_STATE = CONFIG_DIR / "glass-guard-paused"
+GUARD_AUTOSTART = pathlib.Path.home() / ".config" / "autostart" / "bluefire-glass-guard.desktop"
+RULE_GROUP = "bluefire-glass-opacity"
+ICON_PATH = "/usr/share/icons/hicolor/scalable/apps/bluefire-glass-studio.svg"
+
+PRESETS = [
+    ("Clear Water", "Subtle glass glow with ultra-clean readability", 6, 0, 96, 90, True),
+    ("Frosted Ice", "Balanced Nordic blur with crisp surface frost", 12, 4, 90, 84, True),
+    ("Deep Obsidian", "Heavy dark glass with rich frosted texture", 15, 8, 85, 76, True),
+    ("Performance Mode (0% Blur)", "Disable blur & transparency for max FPS/battery", 1, 0, 100, 100, False),
+]
+
+DARK_STYLE = """
+QMainWindow, QWidget {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 13px;
+}
+QFrame#Card {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+}
+QLabel#Title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+QLabel#Subtitle {
+    color: #94a3b8;
+    font-size: 12px;
+}
+QLabel#ValueBadge {
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 3px 10px;
+    color: #38bdf8;
+    font-weight: 700;
+}
+QSlider::groove:horizontal {
+    height: 6px;
+    background: #0f172a;
+    border-radius: 3px;
+}
+QSlider::sub-page:horizontal {
+    background: #007AFF;
+    border-radius: 3px;
+}
+QSlider::handle:horizontal {
+    background: #38bdf8;
+    border: 2px solid #007AFF;
+    width: 16px;
+    height: 16px;
+    margin: -6px 0;
+    border-radius: 9px;
+}
+QPushButton {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 10px 14px;
+    color: #f8fafc;
+    font-weight: 600;
+}
+QPushButton:hover {
+    border-color: #007AFF;
+    background-color: #24344d;
+}
+QPushButton#PrimaryBtn {
+    background-color: #007AFF;
+    border-color: #007AFF;
+    color: #ffffff;
+}
+QPushButton#PrimaryBtn:hover {
+    background-color: #1a88ff;
+}
+QCheckBox {
+    spacing: 10px;
+    font-weight: 600;
+    color: #f1f5f9;
+}
+QCheckBox::indicator {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 1px solid #475569;
+    background: #0f172a;
+}
+QCheckBox::indicator:checked {
+    background: #007AFF;
+    border-color: #38bdf8;
+}
+"""
+
+
+def run_cmd(cmd: list[str]) -> str:
+    """Run a helper command safely and return stdout."""
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+        return res.stdout.strip()
+    except Exception:
+        return ""
+
+
+def kread(file_name: str, group: str, key: str, default: str) -> str:
+    """Read a KDE KConfig key via kreadconfig6."""
+    out = run_cmd(["kreadconfig6", "--file", file_name, "--group", group, "--key", key, "--default", default])
+    return out or default
+
+
+def kwrite(file_name: str, group: str, key: str, value: str) -> None:
+    """Write a KDE KConfig key via kwriteconfig6."""
+    run_cmd(["kwriteconfig6", "--file", file_name, "--group", group, "--key", key, value])
+
+
+def set_blur_active(enabled: bool) -> None:
+    """Toggle KWin blur plugin state and reload KWin effects."""
+    kwrite("kwinrc", "Plugins", "blurEnabled", "true" if enabled else "false")
+    run_cmd(["qdbus6", "org.kde.KWin", "/Effects", "loadEffect" if enabled else "unloadEffect", "blur"])
+    run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"])
+
+
+def apply_kwin_glass(blur: int, noise: int, active_op: int, inactive_op: int, blur_enabled: bool) -> None:
+    """Persist blur strength, noise, and window opacity rules cleanly and reconfigure KWin."""
+    safe_blur = max(1, min(15, int(blur)))
+    safe_noise = max(0, min(14, int(noise)))
+    safe_act = max(50, min(100, int(active_op)))
+    safe_inact = max(50, min(100, int(inactive_op)))
+
+    kwrite("kwinrc", "Effect-blur", "BlurStrength", str(safe_blur))
+    kwrite("kwinrc", "Effect-blur", "NoiseStrength", str(safe_noise))
+    kwrite("kwinrc", "Plugins", "blurEnabled", "true" if blur_enabled else "false")
+
+    existing_rules = [r.strip() for r in kread("kwinrulesrc", "General", "rules", "").split(",") if r.strip()]
+    use_opacity = safe_act < 100 or safe_inact < 100
+    if use_opacity and RULE_GROUP not in existing_rules:
+        existing_rules.append(RULE_GROUP)
+        kwrite("kwinrulesrc", "General", "rules", ",".join(existing_rules))
+
+    kwrite("kwinrulesrc", RULE_GROUP, "Description", "Blue Fire Glass Opacity")
+    kwrite("kwinrulesrc", RULE_GROUP, "Enabled", "true" if use_opacity else "false")
+    kwrite("kwinrulesrc", RULE_GROUP, "wmclassmatch", "0")
+    kwrite("kwinrulesrc", RULE_GROUP, "types", "1")
+    kwrite("kwinrulesrc", RULE_GROUP, "opacityactive", str(safe_act))
+    kwrite("kwinrulesrc", RULE_GROUP, "opacityactiverule", "2" if safe_act < 100 else "0")
+    kwrite("kwinrulesrc", RULE_GROUP, "opacityinactive", str(safe_inact))
+    kwrite("kwinrulesrc", RULE_GROUP, "opacityinactiverule", "2" if safe_inact < 100 else "0")
+
+    run_cmd(["qdbus6", "org.kde.KWin", "/Effects", "loadEffect" if blur_enabled else "unloadEffect", "blur"])
+    run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"])
+
+
+def read_auto_pause_enabled() -> bool:
+    """Return whether fullscreen/battery blur auto-pause is enabled."""
+    if not STUDIO_CONF.exists():
+        return False
+    cp = configparser.ConfigParser()
+    cp.read(STUDIO_CONF, encoding="utf-8")
+    return cp.getboolean("Glass", "auto_pause", fallback=False)
+
+
+def write_auto_pause_enabled(enabled: bool) -> None:
+    """Persist auto-pause preference and manage guard autostart + daemon process."""
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    cp = configparser.ConfigParser()
+    if STUDIO_CONF.exists():
+        cp.read(STUDIO_CONF, encoding="utf-8")
+    if "Glass" not in cp:
+        cp["Glass"] = {}
+    cp["Glass"]["auto_pause"] = "true" if enabled else "false"
+    with STUDIO_CONF.open("w", encoding="utf-8") as fh:
+        cp.write(fh)
+
+    if enabled:
+        GUARD_AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
+        GUARD_AUTOSTART.write_text(
+            "[Desktop Entry]\nType=Application\nName=Blue Fire Glass Guard\n"
+            "Exec=/usr/local/bin/bluefire-glass-studio --guard-daemon\n"
+            "X-KDE-autostart-after=panel\nNoDisplay=true\n",
+            encoding="utf-8",
+        )
+        start_guard_daemon()
+    else:
+        stop_guard_daemon()
+        if GUARD_AUTOSTART.exists():
+            GUARD_AUTOSTART.unlink()
+
+
+def stop_guard_daemon() -> None:
+    """Stop any running guard daemon and restore paused blur if needed."""
+    if GUARD_PID.exists():
+        try:
+            pid = int(GUARD_PID.read_text(encoding="utf-8").strip())
+            os.kill(pid, signal.SIGTERM)
+        except Exception:
+            pass
+        GUARD_PID.unlink(missing_ok=True)
+    if GUARD_STATE.exists():
+        GUARD_STATE.unlink(missing_ok=True)
+        set_blur_active(True)
+
+
+def start_guard_daemon() -> None:
+    """Launch background blur guard daemon if not already running."""
+    if GUARD_PID.exists():
+        try:
+            pid = int(GUARD_PID.read_text(encoding="utf-8").strip())
+            os.kill(pid, 0)
+            return
+        except Exception:
+            GUARD_PID.unlink(missing_ok=True)
+    subprocess.Popen(
+        [sys.executable, os.path.abspath(__file__), "--guard-daemon"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+
+
+def _is_on_battery_or_saver() -> bool:
+    """Detect low/discharging battery or power-saver profile."""
+    if run_cmd(["powerprofilesctl", "get"]) == "power-saver":
+        return True
+    ps_dir = pathlib.Path("/sys/class/power_supply")
+    if ps_dir.is_dir():
+        for bat in ps_dir.glob("BAT*"):
+            try:
+                status = (bat / "status").read_text(encoding="utf-8").strip()
+                cap = int((bat / "capacity").read_text(encoding="utf-8").strip())
+                if status == "Discharging" and cap <= 25:
+                    return True
+            except Exception:
+                continue
+    return False
+
+
+def _has_fullscreen_window() -> bool:
+    """Best-effort check for fullscreen active window on X11/XWayland or KWin."""
+    active = run_cmd(["xprop", "-root", "_NET_ACTIVE_WINDOW"])
+    if "0x" in active:
+        wid = active.split()[-1]
+        if wid != "0x0":
+            state = run_cmd(["xprop", "-id", wid, "_NET_WM_STATE"])
+            if "_NET_WM_STATE_FULLSCREEN" in state:
+                return True
+    return False
+
+
+def run_guard_daemon() -> int:
+    """Background loop pausing KWin blur in fullscreen or power-saver/low-battery states."""
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    GUARD_PID.write_text(str(os.getpid()), encoding="utf-8")
+    try:
+        while read_auto_pause_enabled():
+            should_pause = _is_on_battery_or_saver() or _has_fullscreen_window()
+            is_paused = GUARD_STATE.exists()
+            blur_enabled = kread("kwinrc", "Plugins", "blurEnabled", "true").lower() == "true"
+
+            if should_pause and not is_paused and blur_enabled:
+                GUARD_STATE.write_text("paused", encoding="utf-8")
+                set_blur_active(False)
+            elif not should_pause and is_paused:
+                GUARD_STATE.unlink(missing_ok=True)
+                set_blur_active(True)
+            time.sleep(3)
+    finally:
+        if GUARD_STATE.exists():
+            GUARD_STATE.unlink(missing_ok=True)
+            set_blur_active(True)
+        GUARD_PID.unlink(missing_ok=True)
+    return 0
+
+
+class GlassStudioWindow(QMainWindow):
+    """Main PyQt6 window for Blue Fire Glass Studio."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("Blue Fire Glass Studio")
+        self.setMinimumSize(680, 560)
+        icon = QIcon.fromTheme("bluefire-glass-studio")
+        if icon.isNull() and os.path.exists(ICON_PATH):
+            icon = QIcon(ICON_PATH)
+        self.setWindowIcon(icon)
+
+        self._syncing = False
+        self._apply_timer = QTimer(self)
+        self._apply_timer.setSingleShot(True)
+        self._apply_timer.setInterval(120)
+        self._apply_timer.timeout.connect(self._commit_sliders)
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(20, 20, 20, 20)
+        root.setSpacing(14)
+
+        title = QLabel("Blue Fire Glass Studio")
+        title.setObjectName("Title")
+        subtitle = QLabel("Adjust live KWin frosted glass blur, grain noise, window opacity, and power guards.")
+        subtitle.setObjectName("Subtitle")
+        root.addWidget(title)
+        root.addWidget(subtitle)
+
+        sliders_card = QFrame()
+        sliders_card.setObjectName("Card")
+        s_layout = QVBoxLayout(sliders_card)
+        s_layout.setContentsMargins(18, 16, 18, 16)
+        s_layout.setSpacing(12)
+
+        self.blur_slider, self.blur_badge = self._make_slider(s_layout, "Blur Strength", 1, 15, "/ 15")
+        self.noise_slider, self.noise_badge = self._make_slider(s_layout, "Noise Strength", 0, 14, "/ 14")
+        self.act_slider, self.act_badge = self._make_slider(s_layout, "Active Window Opacity", 70, 100, "%")
+        self.inact_slider, self.inact_badge = self._make_slider(s_layout, "Inactive Window Opacity", 60, 100, "%")
+        root.addWidget(sliders_card)
+
+        presets_card = QFrame()
+        presets_card.setObjectName("Card")
+        p_wrap = QVBoxLayout(presets_card)
+        p_wrap.setContentsMargins(18, 14, 18, 16)
+        p_wrap.setSpacing(10)
+        p_hdr = QLabel("One-Click Presets")
+        p_hdr.setStyleSheet("font-weight: 700; font-size: 14px; color: #f8fafc;")
+        p_wrap.addWidget(p_hdr)
+
+        grid = QGridLayout()
+        grid.setSpacing(10)
+        for idx, preset in enumerate(PRESETS):
+            name, desc, blur, noise, act, inact, blur_on = preset
+            btn = QPushButton(f"{name}\n{desc}")
+            if name == "Frosted Ice":
+                btn.setObjectName("PrimaryBtn")
+            btn.clicked.connect(
+                lambda _checked=False, b=blur, n=noise, a=act, i=inact, e=blur_on, nm=name: self.apply_preset(
+                    b, n, a, i, e, nm
+                )
+            )
+            grid.addWidget(btn, idx // 2, idx % 2)
+        p_wrap.addLayout(grid)
+        root.addWidget(presets_card)
+
+        guard_card = QFrame()
+        guard_card.setObjectName("Card")
+        g_layout = QHBoxLayout(guard_card)
+        g_layout.setContentsMargins(18, 14, 18, 14)
+        self.auto_pause_cb = QCheckBox("Auto-Pause Blur in Fullscreen / On Battery (<=25% or Power Saver)")
+        self.auto_pause_cb.setChecked(read_auto_pause_enabled())
+        self.auto_pause_cb.toggled.connect(self._on_auto_pause_toggled)
+        g_layout.addWidget(self.auto_pause_cb)
+        root.addWidget(guard_card)
+
+        self.status_label = QLabel("Ready — live KWin updates enabled")
+        self.status_label.setObjectName("Subtitle")
+        root.addWidget(self.status_label)
+
+        self._load_current_state()
+
+    def _make_slider(self, parent_layout: QVBoxLayout, label_text: str, min_v: int, max_v: int, suffix: str):
+        row = QVBoxLayout()
+        top = QHBoxLayout()
+        lbl = QLabel(label_text)
+        lbl.setStyleSheet("font-weight: 600;")
+        badge = QLabel(f"{min_v}{suffix}")
+        badge.setObjectName("ValueBadge")
+        top.addWidget(lbl)
+        top.addStretch()
+        top.addWidget(badge)
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setRange(min_v, max_v)
+        slider.valueChanged.connect(lambda val, b=badge, s=suffix: self._on_slider_changed(b, val, s))
+        row.addLayout(top)
+        row.addWidget(slider)
+        parent_layout.addLayout(row)
+        return slider, badge
+
+    def _load_current_state(self) -> None:
+        self._syncing = True
+        try:
+            blur = int(kread("kwinrc", "Effect-blur", "BlurStrength", "10"))
+            noise = int(kread("kwinrc", "Effect-blur", "NoiseStrength", "5"))
+            act = int(kread("kwinrulesrc", RULE_GROUP, "opacityactive", "100"))
+            inact = int(kread("kwinrulesrc", RULE_GROUP, "opacityinactive", "100"))
+        except ValueError:
+            blur, noise, act, inact = 10, 5, 100, 100
+
+        self.blur_slider.setValue(max(1, min(15, blur)))
+        self.noise_slider.setValue(max(0, min(14, noise)))
+        self.act_slider.setValue(max(70, min(100, act)))
+        self.inact_slider.setValue(max(60, min(100, inact)))
+        self.blur_badge.setText(f"{self.blur_slider.value()} / 15")
+        self.noise_badge.setText(f"{self.noise_slider.value()} / 14")
+        self.act_badge.setText(f"{self.act_slider.value()}%")
+        self.inact_badge.setText(f"{self.inact_slider.value()}%")
+        self._syncing = False
+
+    def _on_slider_changed(self, badge: QLabel, val: int, suffix: str) -> None:
+        badge.setText(f"{val}{suffix if suffix.startswith(' ') else suffix}")
+        if not self._syncing:
+            self._apply_timer.start()
+
+    def _commit_sliders(self) -> None:
+        apply_kwin_glass(
+            self.blur_slider.value(),
+            self.noise_slider.value(),
+            self.act_slider.value(),
+            self.inact_slider.value(),
+            True,
+        )
+        self.status_label.setText(
+            f"Applied live: Blur {self.blur_slider.value()}/15, Noise {self.noise_slider.value()}/14, "
+            f"Opacity {self.act_slider.value()}% / {self.inact_slider.value()}%"
+        )
+
+    def apply_preset(self, blur: int, noise: int, act: int, inact: int, blur_on: bool, name: str) -> None:
+        self._syncing = True
+        self.blur_slider.setValue(blur)
+        self.noise_slider.setValue(noise)
+        self.act_slider.setValue(act)
+        self.inact_slider.setValue(inact)
+        self.blur_badge.setText(f"{blur} / 15")
+        self.noise_badge.setText(f"{noise} / 14")
+        self.act_badge.setText(f"{act}%")
+        self.inact_badge.setText(f"{inact}%")
+        self._syncing = False
+        apply_kwin_glass(blur, noise, act, inact, blur_on)
+        self.status_label.setText(f"Preset applied live: {name}")
+
+    def _on_auto_pause_toggled(self, checked: bool) -> None:
+        write_auto_pause_enabled(checked)
+        self.status_label.setText(
+            "Auto-Pause Blur guard enabled" if checked else "Auto-Pause Blur guard disabled (blur restored)"
+        )
+
+
+def main() -> int:
+    if "--guard-daemon" in sys.argv:
+        return run_guard_daemon()
+    app = QApplication(sys.argv)
+    app.setStyleSheet(DARK_STYLE)
+    win = GlassStudioWindow()
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

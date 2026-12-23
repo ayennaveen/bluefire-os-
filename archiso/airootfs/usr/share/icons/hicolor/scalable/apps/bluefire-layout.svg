@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="bg-ly" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="14" width="112" height="100" rx="20" fill="url(#bg-ly)" stroke="#007AFF" stroke-width="4"/>
+  <!-- Mode 1: Win10 Full-width left-aligned -->
+  <rect x="18" y="28" width="92" height="18" rx="4" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <rect x="23" y="33" width="10" height="8" rx="2" fill="#007AFF"/>
+  <rect x="37" y="33" width="8" height="8" rx="2" fill="#64748b"/>
+  <rect x="49" y="33" width="8" height="8" rx="2" fill="#64748b"/>
+  <!-- Mode 2: Win11 Floating centered -->
+  <rect x="18" y="55" width="92" height="18" rx="7" fill="#0f172a" stroke="#007AFF" stroke-width="2"/>
+  <rect x="47" y="60" width="9" height="8" rx="2" fill="#007AFF"/>
+  <rect x="60" y="60" width="8" height="8" rx="2" fill="#38bdf8"/>
+  <rect x="72" y="60" width="8" height="8" rx="2" fill="#38bdf8"/>
+  <!-- Mode 3: macOS Compact Dock -->
+  <rect x="36" y="82" width="56" height="18" rx="9" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+  <circle cx="48" cy="91" r="4.5" fill="#007AFF"/>
+  <circle cx="64" cy="91" r="4.5" fill="#38bdf8"/>
+  <circle cx="80" cy="91" r="4.5" fill="#60a5fa"/>
+</svg>

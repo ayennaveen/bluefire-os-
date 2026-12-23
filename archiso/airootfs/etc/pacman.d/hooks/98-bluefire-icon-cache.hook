@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = hicolor-icon-theme
+
+[Action]
+Description = Updating hicolor icon cache for Blue Fire OS custom SVG icons...
+When = PostTransaction
+Exec = /bin/sh -c 'if [ -x /usr/bin/gtk-update-icon-cache ]; then /usr/bin/gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor; fi'

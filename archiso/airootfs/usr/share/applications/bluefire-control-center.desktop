@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Blue Fire Control Center
+GenericName=Blue Fire Customization Dashboard
+Comment=Unified hub for Glass Studio, Wallpaper Hub, Theme Hub, Layout Switcher, and System Tools
+Exec=/usr/local/bin/bluefire-control-center
+Icon=bluefire-control-center
+Terminal=false
+Categories=Settings;System;DesktopSettings;

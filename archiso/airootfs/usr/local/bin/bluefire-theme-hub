@@ -1,0 +1,477 @@
+#!/usr/bin/env python3
+"""Blue Fire Theme Hub — One-click live Plasma 6 switcher across 10 curated + imported themes."""
+
+from __future__ import annotations
+
+import datetime
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import zipfile
+
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import (
+    QApplication,
+    QFileDialog,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
+
+ICON_PATH = "/usr/share/icons/hicolor/scalable/apps/bluefire-theme-hub.svg"
+BACKUP_ROOT = pathlib.Path.home() / ".config" / "bluefire" / "theme-backup"
+DEFAULT_ICON_THEME = "Tela-circle-blue-dark"
+
+THEMES = [
+    {
+        "id": "whitesur",
+        "name": "WhiteSur KDE",
+        "subtitle": "macOS-inspired frosted dark glass",
+        "swatch": "#3b82f6",
+        "color_scheme": "WhiteSurDark",
+        "desktop_theme": "WhiteSur-dark",
+        "kvantum": "WhiteSur",
+        "aurorae": "WhiteSur-dark",
+        "icon_theme": DEFAULT_ICON_THEME,
+        "accent": "#3b82f6",
+    },
+    {
+        "id": "nordic",
+        "name": "Nordic KDE",
+        "subtitle": "Blue Fire OS default dark Nordic",
+        "swatch": "#007AFF",
+        "color_scheme": "Nordic",
+        "desktop_theme": "Nordic",
+        "kvantum": "Nordic",
+        "aurorae": "Nordic",
+        "icon_theme": DEFAULT_ICON_THEME,
+        "accent": "#007AFF",
+    },
+    {
+        "id": "catppuccin",
+        "name": "Catppuccin KDE",
+        "subtitle": "Mocha Blue soothing pastel dark",
+        "swatch": "#89b4fa",
+        "color_scheme": "CatppuccinMochaBlue",
+        "desktop_theme": "Nordic",
+        "kvantum": "Nordic",
+        "aurorae": "CatppuccinMocha-Modern",
+        "icon_theme": DEFAULT_ICON_THEME,
+        "accent": "#89b4fa",
+    },
+    {
+        "id": "layan",
+        "name": "Layan KDE",
+        "subtitle": "Flat Material dark with crisp corners",
+        "swatch": "#5294e2",
+        "color_scheme": "Layan",
+        "desktop_theme": "Layan",
+        "kvantum": "Layan",
+        "aurorae": "Layan",
+        "icon_theme": DEFAULT_ICON_THEME,
+        "accent": "#5294e2",
+    },
+    {
+        "id": "orchis",
+        "name": "Orchis KDE",
+        "subtitle": "Rounded Material dark shells",
+        "swatch": "#38bdf8",
+        "color_scheme": "OrchisDark",
+        "desktop_theme": "Orchis-dark",
+        "kvantum": "Orchis",
+        "aurorae": "Orchis-dark",
+        "icon_theme": DEFAULT_ICON_THEME,
+        "accent": "#38bdf8",
+    },
+    {
+        "id": "colloid",
+        "name": "Colloid KDE",
+        "subtitle": "Clean modern slate surfaces",
+        "swatch": "#0ea5e9",
+        "color_scheme": "ColloidDark",
+        "desktop_theme": "Colloid-dark",
+        "kvantum": "Colloid",
+        "aurorae": "Colloid-dark",
+        "icon_theme": DEFAULT_ICON_THEME,
+        "accent": "#0ea5e9",
+    },
+    {
+        "id": "darkly",
+        "name": "Darkly",
+        "subtitle": "High-contrast nocturnal Breeze fusion",
+        "swatch": "#6366f1",
+        "color_scheme": "Darkly",
+        "desktop_theme": "darkly",
+        "kvantum": "",
+        "aurorae": "",
+        "icon_theme": DEFAULT_ICON_THEME,
+        "accent": "#6366f1",
+    },
+    {
+        "id": "aritim",
+        "name": "Aritim Dark",
+        "subtitle": "Deep matte charcoal blur theme",
+        "swatch": "#818cf8",
+        "color_scheme": "AritimDark",
+        "desktop_theme": "Aritim-Dark",
+        "kvantum": "",
+        "aurorae": "Aritim-Dark",
+        "icon_theme": DEFAULT_ICON_THEME,
+        "accent": "#818cf8",
+    },
+    {
+        "id": "dracula",
+        "name": "Dracula KDE",
+        "subtitle": "Iconic vampire purple & cyan dark",
+        "swatch": "#bd93f9",
+        "color_scheme": "Dracula-kde",
+        "desktop_theme": "Dracula-kde",
+        "kvantum": "Dracula-kde",
+        "aurorae": "Dracula-kde",
+        "icon_theme": DEFAULT_ICON_THEME,
+        "accent": "#bd93f9",
+    },
+    {
+        "id": "utterly-nord",
+        "name": "Utterly Nord Plasma",
+        "subtitle": "Arctic blue frost & Nord palette",
+        "swatch": "#88c0d0",
+        "color_scheme": "UtterlyNord",
+        "desktop_theme": "Nordic",
+        "kvantum": "Utterly-Nord",
+        "aurorae": "Nordic",
+        "icon_theme": DEFAULT_ICON_THEME,
+        "accent": "#88c0d0",
+    },
+]
+
+DARK_STYLE = """
+QMainWindow, QWidget {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 13px;
+}
+QFrame#Card {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+}
+QLabel#Title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+QLabel#Subtitle {
+    color: #94a3b8;
+    font-size: 12px;
+}
+QPushButton {
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    padding: 8px 12px;
+    color: #f8fafc;
+    font-weight: 600;
+}
+QPushButton:hover {
+    border-color: #007AFF;
+    background-color: #1d2d44;
+}
+QPushButton#PrimaryBtn {
+    background-color: #007AFF;
+    border-color: #007AFF;
+    color: #ffffff;
+}
+QPushButton#PrimaryBtn:hover {
+    background-color: #1a88ff;
+}
+QScrollArea {
+    border: none;
+    background: transparent;
+}
+"""
+
+
+def run_cmd(cmd: list[str]) -> bool:
+    """Run a helper command safely and return True on zero exit code."""
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=8).returncode == 0
+    except Exception:
+        return False
+
+
+def kwrite(file_name: str, group: str, key: str, value: str) -> None:
+    """Write a KDE KConfig key via kwriteconfig6."""
+    run_cmd(["kwriteconfig6", "--file", file_name, "--group", group, "--key", key, value])
+
+
+def _find_dir_in(roots: list[pathlib.Path], name: str) -> bool:
+    return bool(name) and any((r / name).is_dir() for r in roots)
+
+
+def _find_file_in(roots: list[pathlib.Path], filename: str) -> bool:
+    return bool(filename) and any((r / filename).is_file() for r in roots)
+
+
+def backup_current_configs() -> pathlib.Path:
+    """Snapshot current KDE theme config files before switching themes."""
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    dest = BACKUP_ROOT / f"snapshot-{stamp}"
+    dest.mkdir(parents=True, exist_ok=True)
+    cfg = pathlib.Path.home() / ".config"
+    for rel in ("kdeglobals", "plasmarc", "kwinrc", "Kvantum/kvantum.kvconfig"):
+        src = cfg / rel
+        if src.is_file():
+            out = dest / rel
+            out.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, out)
+    return dest
+
+
+def apply_theme_live(theme: dict[str, str]) -> list[str]:
+    """Apply a complete Plasma theme live with graceful fallbacks and zero logout."""
+    backup_current_configs()
+    notes: list[str] = []
+
+    scheme_roots = [pathlib.Path("/usr/share/color-schemes"), pathlib.Path.home() / ".local/share/color-schemes"]
+    plasma_roots = [pathlib.Path("/usr/share/plasma/desktoptheme"), pathlib.Path.home() / ".local/share/plasma/desktoptheme"]
+    kvantum_roots = [pathlib.Path("/usr/share/Kvantum"), pathlib.Path.home() / ".config/Kvantum", pathlib.Path.home() / ".local/share/Kvantum"]
+    aurorae_roots = [pathlib.Path("/usr/share/aurorae/themes"), pathlib.Path.home() / ".local/share/aurorae/themes"]
+    icon_roots = [pathlib.Path("/usr/share/icons"), pathlib.Path.home() / ".local/share/icons"]
+
+    # 1. Color scheme + accent
+    scheme = theme.get("color_scheme", "Nordic")
+    if _find_file_in(scheme_roots, f"{scheme}.colors"):
+        run_cmd(["plasma-apply-colorscheme", scheme])
+    else:
+        run_cmd(["plasma-apply-colorscheme", "Nordic"])
+        notes.append("color fallback: Nordic")
+
+    accent = theme.get("accent", "")
+    if accent:
+        kwrite("kdeglobals", "General", "accentColorFromWallpaper", "false")
+        run_cmd(["plasma-apply-colorscheme", "--accent-color", accent])
+
+    # 2. Plasma desktop theme
+    desktop_theme = theme.get("desktop_theme", "Nordic")
+    if not _find_dir_in(plasma_roots, desktop_theme):
+        desktop_theme = "Nordic" if _find_dir_in(plasma_roots, "Nordic") else "default"
+        notes.append(f"plasma fallback: {desktop_theme}")
+    run_cmd(["plasma-apply-desktoptheme", desktop_theme])
+
+    # 3. Icon theme
+    icon_theme = theme.get("icon_theme", DEFAULT_ICON_THEME)
+    if not _find_dir_in(icon_roots, icon_theme):
+        icon_theme = DEFAULT_ICON_THEME if _find_dir_in(icon_roots, DEFAULT_ICON_THEME) else "breeze-dark"
+    kwrite("kdeglobals", "Icons", "Theme", icon_theme)
+    if os.path.exists("/usr/lib/plasma-changeicons"):
+        run_cmd(["/usr/lib/plasma-changeicons", icon_theme])
+
+    # 4. Kvantum theme or clean Breeze fallback
+    kv_name = theme.get("kvantum", "")
+    if _find_dir_in(kvantum_roots, kv_name):
+        kv_conf = pathlib.Path.home() / ".config" / "Kvantum" / "kvantum.kvconfig"
+        kv_conf.parent.mkdir(parents=True, exist_ok=True)
+        kv_conf.write_text(f"[General]\ntheme={kv_name}\n", encoding="utf-8")
+        run_cmd(["kvantummanager", "--set", kv_name])
+        kwrite("kdeglobals", "KDE", "widgetStyle", "kvantum")
+    else:
+        kwrite("kdeglobals", "KDE", "widgetStyle", "Breeze")
+        if kv_name:
+            notes.append("widgetStyle fallback: Breeze")
+
+    # 5. Aurorae window decorations or Breeze fallback
+    aur_name = theme.get("aurorae", "")
+    if _find_dir_in(aurorae_roots, aur_name):
+        kwrite("kwinrc", "org.kde.kdecoration2", "library", "org.kde.kwin.aurorae")
+        kwrite("kwinrc", "org.kde.kdecoration2", "theme", f"__aurorae__svg__{aur_name}")
+    else:
+        kwrite("kwinrc", "org.kde.kdecoration2", "library", "org.kde.breeze")
+        kwrite("kwinrc", "org.kde.kdecoration2", "theme", "Breeze")
+        if aur_name:
+            notes.append("window deco fallback: Breeze")
+
+    run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"])
+    return notes
+
+
+class ThemeHubWindow(QMainWindow):
+    """Main PyQt6 window for Blue Fire Theme Hub."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("Blue Fire Theme Hub")
+        self.setMinimumSize(940, 640)
+        icon = QIcon.fromTheme("bluefire-theme-hub")
+        if icon.isNull() and os.path.exists(ICON_PATH):
+            icon = QIcon(ICON_PATH)
+        self.setWindowIcon(icon)
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(20, 20, 20, 20)
+        root.setSpacing(14)
+
+        top = QHBoxLayout()
+        hdr = QVBoxLayout()
+        title = QLabel("Blue Fire Theme Hub")
+        title.setObjectName("Title")
+        sub = QLabel("One-click live theme switching across all 10 installed themes — zero logout required.")
+        sub.setObjectName("Subtitle")
+        hdr.addWidget(title)
+        hdr.addWidget(sub)
+        top.addLayout(hdr)
+        top.addStretch()
+
+        import_btn = QPushButton("Import Custom Theme (.zip)")
+        import_btn.clicked.connect(self.import_theme_zip)
+        restore_btn = QPushButton("Restore Blue Fire Default")
+        restore_btn.setObjectName("PrimaryBtn")
+        restore_btn.clicked.connect(self.restore_default)
+        top.addWidget(import_btn)
+        top.addWidget(restore_btn)
+        root.addLayout(top)
+
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.grid_host = QWidget()
+        self.grid = QGridLayout(self.grid_host)
+        self.grid.setSpacing(14)
+        self.scroll.setWidget(self.grid_host)
+        root.addWidget(self.scroll)
+
+        self.status_label = QLabel("Ready — backups saved automatically to ~/.config/bluefire/theme-backup/")
+        self.status_label.setObjectName("Subtitle")
+        root.addWidget(self.status_label)
+
+        self.populate_cards()
+
+    def _discover_user_themes(self) -> list[dict[str, str]]:
+        """Discover any user-imported .colors themes in ~/.local/share/color-schemes/."""
+        user_schemes = pathlib.Path.home() / ".local" / "share" / "color-schemes"
+        known = {t["color_scheme"] for t in THEMES}
+        discovered: list[dict[str, str]] = []
+        if user_schemes.is_dir():
+            for colors_file in sorted(user_schemes.glob("*.colors")):
+                stem = colors_file.stem
+                if stem in known:
+                    continue
+                discovered.append(
+                    {
+                        "id": f"custom-{stem.lower()}",
+                        "name": f"{stem} (Imported)",
+                        "subtitle": "User imported custom theme pack",
+                        "swatch": "#007AFF",
+                        "color_scheme": stem,
+                        "desktop_theme": stem,
+                        "kvantum": stem,
+                        "aurorae": stem,
+                        "icon_theme": DEFAULT_ICON_THEME,
+                        "accent": "",
+                    }
+                )
+        return discovered
+
+    def populate_cards(self) -> None:
+        while self.grid.count():
+            item = self.grid.takeAt(0)
+            if item and item.widget():
+                item.widget().deleteLater()
+
+        all_themes = THEMES + self._discover_user_themes()
+        for idx, theme in enumerate(all_themes):
+            card = self._build_card(theme)
+            self.grid.addWidget(card, idx // 2, idx % 2)
+
+    def _build_card(self, theme: dict[str, str]) -> QFrame:
+        card = QFrame()
+        card.setObjectName("Card")
+        layout = QHBoxLayout(card)
+        layout.setContentsMargins(16, 14, 16, 14)
+        layout.setSpacing(14)
+
+        swatch = QLabel()
+        swatch.setFixedSize(42, 42)
+        swatch.setStyleSheet(
+            f"background-color: {theme['swatch']}; border-radius: 21px; border: 2px solid #e2e8f0;"
+        )
+        layout.addWidget(swatch)
+
+        info = QVBoxLayout()
+        nm = QLabel(theme["name"])
+        nm.setStyleSheet("font-size: 15px; font-weight: 700; color: #f8fafc;")
+        desc = QLabel(theme["subtitle"])
+        desc.setObjectName("Subtitle")
+        info.addWidget(nm)
+        info.addWidget(desc)
+        layout.addLayout(info, 1)
+
+        btn = QPushButton("Apply")
+        btn.setObjectName("PrimaryBtn" if theme["id"] == "nordic" else "")
+        btn.clicked.connect(lambda _c=False, t=theme: self.on_apply(t))
+        layout.addWidget(btn)
+        return card
+
+    def on_apply(self, theme: dict[str, str]) -> None:
+        notes = apply_theme_live(theme)
+        suffix = f" ({'; '.join(notes)})" if notes else ""
+        self.status_label.setText(f"Applied {theme['name']} live!{suffix}")
+
+    def restore_default(self) -> None:
+        nordic = next(t for t in THEMES if t["id"] == "nordic")
+        apply_theme_live(nordic)
+        self.status_label.setText("Restored Blue Fire Default (Nordic KDE + #007AFF + Tela Circle Blue Dark)")
+
+    def import_theme_zip(self) -> None:
+        zip_str, _ = QFileDialog.getOpenFileName(
+            self, "Import Custom Theme (.zip)", str(pathlib.Path.home()), "Theme Archives (*.zip)"
+        )
+        if not zip_str:
+            return
+        dest_root = (pathlib.Path.home() / ".local" / "share").resolve()
+        dest_root.mkdir(parents=True, exist_ok=True)
+        extracted = 0
+        try:
+            with zipfile.ZipFile(zip_str, "r") as zf:
+                for member in zf.infolist():
+                    rel = pathlib.PurePosixPath(member.filename)
+                    if rel.is_absolute() or ".." in rel.parts:
+                        continue
+                    target = (dest_root / pathlib.Path(*rel.parts)).resolve()
+                    if not str(target).startswith(str(dest_root)):
+                        continue
+                    if member.is_dir():
+                        target.mkdir(parents=True, exist_ok=True)
+                    else:
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        with zf.open(member, "r") as src, target.open("wb") as out:
+                            shutil.copyfileobj(src, out)
+                        extracted += 1
+        except Exception as exc:
+            self.status_label.setText(f"Import failed: {exc}")
+            return
+
+        self.populate_cards()
+        self.status_label.setText(f"Extracted {extracted} files into {dest_root}")
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    app.setStyleSheet(DARK_STYLE)
+    win = ThemeHubWindow()
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
