@@ -1,6 +1,6 @@
 {
   "id": "hydra-glass",
-  "order": 6,
+  "order": 10,
   "name": "Hydra Oxygen Glass",
   "subtitle": "OxygenOS 16-inspired liquid glass desktop with Glassy System Monitor, Cava audio visualizer & high blur",
   "changes": "Floating Top Glass Bar + Bottom Dock + Glassy System Monitor + Cava Visualizer + Slideshow",
@@ -14,5 +14,30 @@
   "accent": "#00e5ff",
   "wallpaper_mode": "slideshow",
   "wallpaper_dir": "/usr/share/wallpapers/BlueFire",
-  "reference_repo": "yogarajjuju/Hydra"
+  "reference_repo": "yogarajjuju/Hydra",
+  "hypr": {
+    "gaps_in": 8,
+    "gaps_out": 14,
+    "border_size": 2,
+    "rounding": 20,
+    "active_border": "rgba(00e5ffee) rgba(007AFFee) 45deg",
+    "inactive_border": "rgba(30415955)",
+    "active_opacity": 0.88,
+    "inactive_opacity": 0.80,
+    "blur_size": 12,
+    "blur_passes": 4,
+    "bezier": "0.34, 1.45, 0.64, 1.0",
+    "bar_position": "macos_dual",
+    "bar_height": 34,
+    "bar_margin_top": 8,
+    "bar_margin_bottom": 8,
+    "bar_margin_sides": 18,
+    "bar_radius": 18,
+    "bar_bg": "rgba(10, 18, 30, 0.72)",
+    "bar_fg": "#e0f7fa",
+    "bar_accent": "#00e5ff",
+    "kitty_bg": "#0a121e",
+    "kitty_fg": "#e0f7fa",
+    "kitty_opacity": 0.85
+  }
 }

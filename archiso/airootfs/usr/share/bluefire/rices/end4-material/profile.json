@@ -1,6 +1,6 @@
 {
   "id": "end4-material",
-  "order": 4,
+  "order": 8,
   "name": "End-4 Material 3 Shell",
   "subtitle": "Futuristic Material Design 3 Quickshell feel with rounded translucent top pill & bottom overview dock",
   "changes": "Floating Top M3 Pill + Floating Bottom App Pill + Material 3 Palette",
@@ -14,5 +14,30 @@
   "accent": "#a8c7fa",
   "wallpaper_mode": "image",
   "wallpaper_image": "/usr/share/wallpapers/BlueFire/gruvbox_minimal_space.png",
-  "reference_repo": "end-4/dots-hyprland"
+  "reference_repo": "end-4/dots-hyprland",
+  "hypr": {
+    "gaps_in": 6,
+    "gaps_out": 12,
+    "border_size": 2,
+    "rounding": 18,
+    "active_border": "rgba(a8c7faee) rgba(c4eed0ee) 45deg",
+    "inactive_border": "rgba(44474677)",
+    "active_opacity": 0.93,
+    "inactive_opacity": 0.86,
+    "blur_size": 8,
+    "blur_passes": 3,
+    "bezier": "0.2, 1.15, 0.4, 1.0",
+    "bar_position": "island",
+    "bar_height": 34,
+    "bar_margin_top": 6,
+    "bar_margin_bottom": 0,
+    "bar_margin_sides": 180,
+    "bar_radius": 20,
+    "bar_bg": "rgba(19, 24, 34, 0.82)",
+    "bar_fg": "#e3e8f4",
+    "bar_accent": "#a8c7fa",
+    "kitty_bg": "#131822",
+    "kitty_fg": "#e3e8f4",
+    "kitty_opacity": 0.88
+  }
 }

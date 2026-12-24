@@ -1,29 +1,353 @@
-#!/usr/bin/env bash
-set -euo pipefail
+#!/usr/bin/env python3
+"""Blue Fire System Cleaner — One-click RAM pagecache, pacman, thumbnail, and journal cleaner."""
 
-echo ">>> Cleaning old pacman package caches..."
-sudo pacman -Sc --noconfirm
+from __future__ import annotations
 
-echo ">>> Checking for orphan packages..."
-ORPHANS="$(pacman -Qtdq || true)"
-if [ -n "$ORPHANS" ]; then
-    echo ">>> Removing orphan packages..."
-    # shellcheck disable=SC2086
-    sudo pacman -Rns --noconfirm $ORPHANS
-else
-    echo ">>> No orphan packages found."
-fi
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
 
-echo ">>> Vacuuming systemd journal logs (older than 7 days)..."
-sudo journalctl --vacuum-time=7d
+from PyQt6.QtCore import Qt, QThread, pyqtSignal
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPlainTextEdit,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
-if command -v flatpak >/dev/null 2>&1; then
-    echo ">>> Removing unused Flatpak runtimes..."
-    flatpak uninstall --unused -y >/dev/null 2>&1 || true
-fi
+DARK_STYLE = """
+QMainWindow, QWidget {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 13px;
+}
+QFrame#Card {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+}
+QLabel#Title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+QLabel#Subtitle {
+    color: #94a3b8;
+    font-size: 12px;
+}
+QLabel#Metric {
+    font-size: 18px;
+    font-weight: 700;
+    color: #38bdf8;
+}
+QPushButton {
+    background-color: #007AFF;
+    border: 1px solid #007AFF;
+    border-radius: 10px;
+    padding: 10px 16px;
+    color: #ffffff;
+    font-weight: 700;
+}
+QPushButton:hover {
+    background-color: #1a88ff;
+}
+QPushButton:disabled {
+    background-color: #334155;
+    border-color: #334155;
+    color: #94a3b8;
+}
+QPlainTextEdit {
+    background-color: #0b1220;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 8px;
+    color: #cbd5e1;
+    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-size: 12px;
+}
+"""
 
-if command -v notify-send >/dev/null 2>&1; then
-    notify-send -a "Blue Fire OS" -i user-trash "Blue Fire OS" "System cleanup complete!" || true
-fi
 
-echo ">>> System cleanup complete!"
+def read_mem_stats() -> tuple[float, float]:
+    """Return (available_mib, total_mib) from /proc/meminfo."""
+    info: dict[str, int] = {}
+    try:
+        for line in pathlib.Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and parts[0].endswith(":"):
+                info[parts[0][:-1]] = int(parts[1])
+    except Exception:
+        return 0.0, 0.0
+    total = info.get("MemTotal", 0) / 1024.0
+    avail = info.get("MemAvailable", info.get("MemFree", 0)) / 1024.0
+    return avail, total
+
+
+def read_root_free_mib() -> float:
+    """Return free disk space in MiB for the root filesystem."""
+    try:
+        st = os.statvfs("/")
+        return (st.f_bavail * st.f_frsize) / (1024.0 * 1024.0)
+    except Exception:
+        return 0.0
+
+
+def _clear_dir_contents(path: pathlib.Path) -> int:
+    """Delete files/subdirs inside path and return bytes reclaimed."""
+    reclaimed = 0
+    if not path.is_dir():
+        return 0
+    for child in list(path.iterdir()):
+        try:
+            if child.is_symlink() or child.is_file():
+                reclaimed += child.stat().st_size if child.is_file() else 0
+                child.unlink(missing_ok=True)
+            elif child.is_dir():
+                for root, _dirs, files in os.walk(child):
+                    for fn in files:
+                        try:
+                            reclaimed += (pathlib.Path(root) / fn).stat().st_size
+                        except Exception:
+                            pass
+                shutil.rmtree(child, ignore_errors=True)
+        except Exception:
+            pass
+    return reclaimed
+
+
+def run_cleanup(log_cb) -> dict[str, float]:
+    """Run RAM pagecache drop + pacman/thumbnail/browser/journal cleanup."""
+    avail_before, total_mib = read_mem_stats()
+    disk_before = read_root_free_mib()
+    user_bytes_freed = 0
+
+    def step(cmd: list[str], label: str) -> None:
+        log_cb(f">>> {label}...")
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+            if res.stdout.strip():
+                for line in res.stdout.strip().splitlines()[-4:]:
+                    log_cb(f"    {line}")
+            if res.returncode != 0 and res.stderr.strip():
+                log_cb(f"    (note: {res.stderr.strip().splitlines()[-1]})")
+        except Exception as exc:
+            log_cb(f"    (skipped: {exc})")
+
+    # 1. Clean thumbnails & safe browser/app temp caches + Trash
+    home = pathlib.Path.home()
+    log_cb(">>> Clearing thumbnail, app temp caches, and Trash...")
+    cache_targets = [
+        home / ".cache" / "thumbnails",
+        home / ".cache" / "pip",
+        home / ".cache" / "CrashDumps",
+        home / ".local" / "share" / "Trash" / "files",
+        home / ".local" / "share" / "Trash" / "info",
+    ]
+    for browser_dir in (home / ".cache" / "mozilla" / "firefox", home / ".cache" / "chromium", home / ".cache" / "google-chrome"):
+        if browser_dir.is_dir():
+            for sub in ("cache2", "Cache", "Code Cache", "GPUCache"):
+                for match in browser_dir.rglob(sub):
+                    if match.is_dir():
+                        cache_targets.append(match)
+    for target in cache_targets:
+        user_bytes_freed += _clear_dir_contents(target)
+    log_cb(f"    Cleared {user_bytes_freed / (1024 * 1024):.1f} MiB of user caches/thumbnails")
+
+    # 2. Pacman cache (keep 1 version via paccache if installed, plus pacman -Sc)
+    if shutil.which("paccache"):
+        step(["sudo", "-n", "paccache", "-rk1"], "Trimming pacman package cache (keeping latest)")
+    step(["sudo", "-n", "pacman", "-Sc", "--noconfirm"], "Cleaning uninstalled pacman cache")
+
+    # 3. Orphan packages
+    try:
+        orph = subprocess.run(["pacman", "-Qtdq"], capture_output=True, text=True, timeout=15)
+        orphans = [p.strip() for p in orph.stdout.splitlines() if p.strip()]
+        if orphans:
+            step(["sudo", "-n", "pacman", "-Rns", "--noconfirm", *orphans], f"Removing {len(orphans)} orphan packages")
+    except Exception:
+        pass
+
+    # 4. Systemd journal logs (vacuum older than 3 days)
+    step(["sudo", "-n", "journalctl", "--vacuum-time=3d"], "Vacuuming systemd journals (--vacuum-time=3d)")
+
+    # 5. Unused Flatpak runtimes
+    if shutil.which("flatpak"):
+        step(["flatpak", "uninstall", "--unused", "-y"], "Removing unused Flatpak runtimes")
+
+    # 6. Drop RAM pagecache, dentries, and inodes safely
+    if pathlib.Path("/usr/local/bin/bluefire-drop-caches").is_file():
+        step(["sudo", "-n", "/usr/local/bin/bluefire-drop-caches"], "Flushing filesystem buffers & dropping RAM pagecache")
+    else:
+        log_cb(">>> Dropping RAM pagecache via /proc/sys/vm/drop_caches...")
+        subprocess.run(
+            ["bash", "-c", "sync && echo 3 | sudo -n tee /proc/sys/vm/drop_caches >/dev/null"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+
+    avail_after, _ = read_mem_stats()
+    disk_after = read_root_free_mib()
+    ram_freed = max(0.0, avail_after - avail_before)
+    disk_freed = max(user_bytes_freed / (1024.0 * 1024.0), disk_after - disk_before)
+
+    if shutil.which("notify-send"):
+        subprocess.run(
+            [
+                "notify-send",
+                "-a",
+                "Blue Fire OS",
+                "-i",
+                "user-trash",
+                "Blue Fire Cleaner",
+                f"RAM freed: {ram_freed:.0f} MiB | Disk freed: {disk_freed:.1f} MiB",
+            ],
+            capture_output=True,
+        )
+
+    return {
+        "avail_before": avail_before,
+        "avail_after": avail_after,
+        "total_mib": total_mib,
+        "ram_freed": ram_freed,
+        "disk_before": disk_before,
+        "disk_after": disk_after,
+        "disk_freed": disk_freed,
+    }
+
+
+class CleanWorker(QThread):
+    log_line = pyqtSignal(str)
+    finished_stats = pyqtSignal(dict)
+
+    def run(self) -> None:
+        stats = run_cleanup(self.log_line.emit)
+        self.finished_stats.emit(stats)
+
+
+class CleanerWindow(QMainWindow):
+    """PyQt6 one-click RAM & Cache Cleaner window."""
+
+    def __init__(self, auto_run: bool = False) -> None:
+        super().__init__()
+        self.setWindowTitle("Blue Fire RAM & Cache Cleaner")
+        self.setMinimumSize(680, 500)
+        self.setWindowIcon(QIcon.fromTheme("user-trash"))
+        self.worker: CleanWorker | None = None
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(20, 20, 20, 20)
+        root.setSpacing(14)
+
+        title = QLabel("Blue Fire RAM & Cache Cleaner")
+        title.setObjectName("Title")
+        sub = QLabel("Drop pagecache/inodes, trim pacman cache, clear thumbnails & vacuum systemd journals.")
+        sub.setObjectName("Subtitle")
+        root.addWidget(title)
+        root.addWidget(sub)
+
+        cards = QHBoxLayout()
+        cards.setSpacing(12)
+        self.ram_card, self.ram_lbl = self._metric_card("Available RAM")
+        self.disk_card, self.disk_lbl = self._metric_card("Root Free Space")
+        self.freed_card, self.freed_lbl = self._metric_card("Freed This Run")
+        cards.addWidget(self.ram_card)
+        cards.addWidget(self.disk_card)
+        cards.addWidget(self.freed_card)
+        root.addLayout(cards)
+
+        self.log_box = QPlainTextEdit()
+        self.log_box.setReadOnly(True)
+        root.addWidget(self.log_box, 1)
+
+        btn_row = QHBoxLayout()
+        self.status_lbl = QLabel("Ready to clean RAM and system caches")
+        self.status_lbl.setObjectName("Subtitle")
+        btn_row.addWidget(self.status_lbl, 1)
+
+        self.clean_btn = QPushButton("Clean RAM & Caches Now")
+        self.clean_btn.clicked.connect(self.start_clean)
+        btn_row.addWidget(self.clean_btn)
+        root.addLayout(btn_row)
+
+        self._refresh_before()
+        if auto_run:
+            self.start_clean()
+
+    def _metric_card(self, heading: str) -> tuple[QFrame, QLabel]:
+        frame = QFrame()
+        frame.setObjectName("Card")
+        lay = QVBoxLayout(frame)
+        lay.setContentsMargins(14, 12, 14, 12)
+        h = QLabel(heading)
+        h.setObjectName("Subtitle")
+        val = QLabel("--")
+        val.setObjectName("Metric")
+        lay.addWidget(h)
+        lay.addWidget(val)
+        return frame, val
+
+    def _refresh_before(self) -> None:
+        avail, total = read_mem_stats()
+        disk_free = read_root_free_mib()
+        self.ram_lbl.setText(f"{avail:.0f} / {total:.0f} MiB")
+        self.disk_lbl.setText(f"{disk_free / 1024.0:.2f} GiB")
+        self.freed_lbl.setText("Pending")
+
+    def start_clean(self) -> None:
+        if self.worker is not None and self.worker.isRunning():
+            return
+        self.clean_btn.setEnabled(False)
+        self.status_lbl.setText("Cleaning caches and dropping RAM pagecache...")
+        self.log_box.clear()
+        self.worker = CleanWorker()
+        self.worker.log_line.connect(self.log_box.appendPlainText)
+        self.worker.finished_stats.connect(self.on_finished)
+        self.worker.start()
+
+    def on_finished(self, stats: dict) -> None:
+        self.clean_btn.setEnabled(True)
+        self.ram_lbl.setText(
+            f"{stats['avail_before']:.0f} -> {stats['avail_after']:.0f} MiB"
+        )
+        self.disk_lbl.setText(f"{stats['disk_after'] / 1024.0:.2f} GiB")
+        self.freed_lbl.setText(
+            f"+{stats['ram_freed']:.0f} MiB RAM | +{stats['disk_freed']:.1f} MiB Disk"
+        )
+        self.status_lbl.setText(
+            f"Done! RAM freed: {stats['ram_freed']:.0f} MiB | Disk freed: {stats['disk_freed']:.1f} MiB"
+        )
+        self.log_box.appendPlainText(
+            f"\n=== Summary ===\nRAM Available: {stats['avail_before']:.0f} -> {stats['avail_after']:.0f} MiB (+{stats['ram_freed']:.0f} MiB)\nDisk Free:     {stats['disk_before']:.1f} -> {stats['disk_after']:.1f} MiB (+{stats['disk_freed']:.1f} MiB)"
+        )
+
+
+def main() -> int:
+    if "--cli" in sys.argv:
+        stats = run_cleanup(print)
+        print(
+            f"Summary: RAM {stats['avail_before']:.0f} -> {stats['avail_after']:.0f} MiB (+{stats['ram_freed']:.0f} MiB), "
+            f"Disk +{stats['disk_freed']:.1f} MiB"
+        )
+        return 0
+
+    app = QApplication(sys.argv)
+    app.setStyleSheet(DARK_STYLE)
+    win = CleanerWindow(auto_run=("--now" in sys.argv))
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

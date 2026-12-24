@@ -1,6 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+    CUR="$(hyprctl getoption decoration:blur:enabled 2>/dev/null | awk '/int:/{print $2}' || echo 1)"
+    if [ "${CUR:-1}" = "1" ]; then
+        hyprctl keyword decoration:blur:enabled false >/dev/null 2>&1 || true
+        notify-send -a "Blue Fire OS" -i preferences-desktop-effects "Blue Fire OS" "Liquid Glass: OFF (Performance Mode)" || true
+    else
+        hyprctl keyword decoration:blur:enabled true >/dev/null 2>&1 || true
+        notify-send -a "Blue Fire OS" -i preferences-desktop-effects "Blue Fire OS" "Liquid Glass: ON" || true
+    fi
+    exit 0
+fi
+
 CURRENT="$(kreadconfig6 --file kwinrc --group Plugins --key blurEnabled --default true)"
 
 if [ "${CURRENT,,}" = "true" ]; then

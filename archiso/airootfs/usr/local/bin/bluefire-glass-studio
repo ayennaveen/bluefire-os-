@@ -183,6 +183,18 @@ def apply_kwin_glass(blur: int, noise: int, active_op: int, inactive_op: int, bl
     run_cmd(["qdbus6", "org.kde.KWin", "/Effects", "loadEffect" if blur_enabled else "unloadEffect", "blur"])
     run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"])
 
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        hypr_size = max(1, min(14, int(round(safe_blur * 0.8))))
+        hypr_passes = 3 if safe_blur >= 10 else (2 if safe_blur >= 4 else 1)
+        run_cmd([
+            "hyprctl", "--batch",
+            f"keyword decoration:blur:enabled {'true' if blur_enabled else 'false'} ; "
+            f"keyword decoration:blur:size {hypr_size} ; "
+            f"keyword decoration:blur:passes {hypr_passes} ; "
+            f"keyword decoration:active_opacity {safe_act / 100.0:.2f} ; "
+            f"keyword decoration:inactive_opacity {safe_inact / 100.0:.2f}",
+        ])
+
 
 def read_auto_pause_enabled() -> bool:
     """Return whether fullscreen/battery blur auto-pause is enabled."""

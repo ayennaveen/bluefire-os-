@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Blue Fire Theme Hub — Full Desktop Rice & Layout Swapper (zero logout/reboot)."""
+"""Blue Fire Theme Hub — Live Hyprland & KDE Plasma Full Desktop Rice Engine (zero logout)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import datetime
 import json
 import os
 import pathlib
+import random
 import shutil
 import subprocess
 import sys
@@ -27,12 +28,18 @@ from PyQt6.QtWidgets import (
 )
 
 RICES_DIR = pathlib.Path("/usr/share/bluefire/rices")
+WALLPAPER_DIR = pathlib.Path("/usr/share/wallpapers/BlueFire")
 ICON_PATH = "/usr/share/icons/hicolor/scalable/apps/bluefire-theme-hub.svg"
 BACKUP_ROOT = pathlib.Path.home() / ".config" / "bluefire" / "theme-backup"
 DEFAULT_ICON_THEME = "Tela-circle-blue-dark"
 OPACITY_RULE_GROUP = "bluefire-glass-opacity"
 
 BACKUP_FILES = (
+    "hypr/theme.conf",
+    "waybar/config.jsonc",
+    "waybar/style.css",
+    "kitty/theme.conf",
+    "rofi/theme.rasi",
     "plasma-org.kde.plasma.desktop-appletsrc",
     "kdeglobals",
     "plasmarc",
@@ -107,6 +114,15 @@ def run_cmd(cmd: list[str], timeout: int = 10) -> tuple[bool, str]:
         return False, ""
 
 
+def is_hyprland() -> bool:
+    return bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")) or os.environ.get("XDG_CURRENT_DESKTOP") == "Hyprland"
+
+
+def is_plasma() -> bool:
+    ok, _ = run_cmd(["qdbus6", "org.kde.plasmashell", "/PlasmaShell"], timeout=3)
+    return ok
+
+
 def kread(file_name: str, group: str, key: str, default: str = "") -> str:
     """Read a KDE config key via kreadconfig6."""
     ok, out = run_cmd(["kreadconfig6", "--file", file_name, "--group", group, "--key", key, "--default", default])
@@ -127,7 +143,7 @@ def _exists_file(roots: list[pathlib.Path], filename: str) -> bool:
 
 
 def snapshot_configs() -> None:
-    """Backup active Plasma/KWin/Kvantum configs, keeping the initial snapshot untouched."""
+    """Backup active Hyprland/Waybar/Kitty/Plasma/KWin configs, preserving initial-default."""
     cfg = pathlib.Path.home() / ".config"
     targets = [BACKUP_ROOT / f"snapshot-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}"]
     initial_dir = BACKUP_ROOT / "initial-default"
@@ -177,6 +193,351 @@ def discover_rices() -> list[dict]:
     return profiles
 
 
+def _pick_wallpaper(rice: dict) -> pathlib.Path | None:
+    """Resolve wallpaper path for image or slideshow profiles."""
+    if rice.get("wallpaper_mode", "image") == "slideshow":
+        wps = sorted(p for p in WALLPAPER_DIR.glob("*") if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"})
+        return random.choice(wps) if wps else None
+    wp = pathlib.Path(rice.get("wallpaper_image", ""))
+    if not wp.is_file() and WALLPAPER_DIR.is_dir():
+        sys_wps = sorted(p for p in WALLPAPER_DIR.glob("*") if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"})
+        wp = sys_wps[0] if sys_wps else wp
+    return wp if wp.is_file() else None
+
+
+def _shared_waybar_modules() -> dict:
+    return {
+        "custom/launcher": {
+            "format": " 󰣇  Apps ",
+            "tooltip": False,
+            "on-click": "pkill rofi || rofi -show drun -theme ~/.config/rofi/theme.rasi",
+        },
+        "custom/controlcenter": {
+            "format": " ⚙ Control ",
+            "tooltip": False,
+            "on-click": "bluefire-control-center &",
+        },
+        "custom/themes": {
+            "format": " 󰏘 Themes ",
+            "tooltip": False,
+            "on-click": "bluefire-theme-hub &",
+        },
+        "hyprland/workspaces": {
+            "format": "{id}",
+            "on-click": "activate",
+            "all-outputs": True,
+        },
+        "hyprland/window": {"max-length": 42},
+        "tray": {"icon-size": 16, "spacing": 8},
+        "pulseaudio": {
+            "format": " 󰕾 {volume}% ",
+            "format-muted": " 󰖁 Muted ",
+            "on-click": "pamixer -t",
+            "on-scroll-up": "pamixer -i 5",
+            "on-scroll-down": "pamixer -d 5",
+        },
+        "network": {
+            "format-wifi": " 󰖩 {essid} ",
+            "format-ethernet": " 󰈀 Net ",
+            "format-disconnected": " 󰖪 Off ",
+            "tooltip-format": "{ifname}: {ipaddr}",
+        },
+        "battery": {
+            "format": " 󰁹 {capacity}% ",
+            "format-charging": " 󰂄 {capacity}% ",
+        },
+        "clock": {
+            "format": " {:%H:%M · %a %d %b} ",
+            "tooltip-format": "{:%Y-%m-%d}",
+        },
+        "custom/notifications": {
+            "format": " 󰂚 ",
+            "tooltip": False,
+            "on-click": "swaync-client -t -sw",
+        },
+    }
+
+
+def _build_waybar_files(h: dict) -> tuple[str, str]:
+    """Generate Waybar JSONC and CSS dynamically from a theme's hypr dictionary."""
+    pos = h.get("bar_position", "top")
+    height = int(h.get("bar_height", 34))
+    m_top = int(h.get("bar_margin_top", 6))
+    m_bot = int(h.get("bar_margin_bottom", 0))
+    m_side = int(h.get("bar_margin_sides", 12))
+    radius = int(h.get("bar_radius", 12))
+    bg = h.get("bar_bg", "rgba(15, 23, 42, 0.88)")
+    fg = h.get("bar_fg", "#f8fafc")
+    accent = h.get("bar_accent", "#007AFF")
+
+    shared = _shared_waybar_modules()
+    if pos == "macos_dual":
+        topbar = {
+            "name": "topbar",
+            "layer": "top",
+            "position": "top",
+            "height": height,
+            "margin-top": m_top,
+            "margin-left": m_side,
+            "margin-right": m_side,
+            "spacing": 6,
+            "modules-left": ["custom/launcher", "hyprland/window"],
+            "modules-center": ["clock"],
+            "modules-right": ["tray", "pulseaudio", "network", "battery", "custom/notifications"],
+            **shared,
+        }
+        dock = {
+            "name": "dock",
+            "layer": "top",
+            "position": "bottom",
+            "height": 46,
+            "margin-bottom": max(6, m_bot),
+            "margin-left": 240,
+            "margin-right": 240,
+            "spacing": 8,
+            "modules-left": ["custom/launcher"],
+            "modules-center": ["hyprland/workspaces"],
+            "modules-right": ["custom/controlcenter", "custom/themes"],
+            **shared,
+        }
+        bars_cfg: object = [topbar, dock]
+    elif pos in ("island", "capsule"):
+        actual_pos = "bottom" if pos == "capsule" else "top"
+        bars_cfg = {
+            "layer": "top",
+            "position": actual_pos,
+            "height": height,
+            "margin-top": m_top if actual_pos == "top" else 0,
+            "margin-bottom": max(8, m_bot) if actual_pos == "bottom" else 0,
+            "margin-left": m_side,
+            "margin-right": m_side,
+            "spacing": 6,
+            "modules-left": ["custom/launcher", "hyprland/workspaces"],
+            "modules-center": ["clock"],
+            "modules-right": ["custom/controlcenter", "pulseaudio", "network", "custom/notifications"],
+            **shared,
+        }
+    else:
+        actual_pos = "bottom" if pos == "bottom" else "top"
+        bars_cfg = {
+            "layer": "top",
+            "position": actual_pos,
+            "height": height,
+            "margin-top": m_top if actual_pos == "top" else 0,
+            "margin-bottom": m_bot if actual_pos == "bottom" else 0,
+            "margin-left": m_side,
+            "margin-right": m_side,
+            "spacing": 6,
+            "modules-left": ["custom/launcher", "hyprland/workspaces", "custom/controlcenter"],
+            "modules-center": ["hyprland/window"],
+            "modules-right": ["tray", "pulseaudio", "network", "battery", "clock", "custom/notifications"],
+            **shared,
+        }
+
+    css = f"""* {{
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 12px;
+    border: none;
+}}
+
+window#waybar {{
+    background: {bg};
+    color: {fg};
+    border-radius: {radius}px;
+    border: 1px solid {accent}55;
+}}
+
+#custom-launcher {{
+    background: {accent};
+    color: #ffffff;
+    font-weight: 700;
+    border-radius: {max(6, radius - 2)}px;
+    margin: 4px 4px 4px 6px;
+    padding: 0 10px;
+}}
+
+#custom-controlcenter,
+#custom-themes,
+#pulseaudio,
+#network,
+#battery,
+#clock,
+#tray,
+#custom-notifications,
+#workspaces button {{
+    background: rgba(255, 255, 255, 0.08);
+    color: {fg};
+    border-radius: {max(6, radius - 2)}px;
+    margin: 4px 3px;
+    padding: 0 8px;
+}}
+
+#workspaces button.active {{
+    background: {accent};
+    color: #ffffff;
+    font-weight: 700;
+}}
+
+#window {{
+    color: {fg};
+    font-weight: 600;
+}}
+"""
+    return json.dumps(bars_cfg, indent=2) + "\n", css
+
+
+def apply_hyprland_rice(rice: dict) -> list[str]:
+    """Render Hyprland, Waybar, Kitty, and Rofi configs and reload live in <1s."""
+    notes: list[str] = []
+    cfg = pathlib.Path.home() / ".config"
+    h = rice.get("hypr", {})
+    accent = h.get("bar_accent", rice.get("accent", "#007AFF"))
+
+    hypr_dir = cfg / "hypr"
+    waybar_dir = cfg / "waybar"
+    kitty_dir = cfg / "kitty"
+    rofi_dir = cfg / "rofi"
+    for d in (hypr_dir, waybar_dir, kitty_dir, rofi_dir):
+        d.mkdir(parents=True, exist_ok=True)
+
+    # 1. Hyprland theme.conf (gaps, rounding, borders, blur, animations)
+    blur_size = int(h.get("blur_size", 6))
+    blur_passes = int(h.get("blur_passes", 2))
+    bezier = h.get("bezier", "0.25, 1, 0.5, 1")
+    hypr_theme = f"""# Managed live by Blue Fire Theme Hub ({rice.get('id', 'custom')})
+general {{
+    gaps_in = {int(h.get('gaps_in', 5))}
+    gaps_out = {int(h.get('gaps_out', 10))}
+    border_size = {int(h.get('border_size', 2))}
+    col.active_border = {h.get('active_border', 'rgba(007AFFee) rgba(38bdf8ee) 45deg')}
+    col.inactive_border = {h.get('inactive_border', 'rgba(334155aa)')}
+    layout = dwindle
+}}
+
+decoration {{
+    rounding = {int(h.get('rounding', 12))}
+    active_opacity = {float(h.get('active_opacity', 0.96))}
+    inactive_opacity = {float(h.get('inactive_opacity', 0.90))}
+    blur {{
+        enabled = {str(blur_passes > 0).lower()}
+        size = {blur_size}
+        passes = {blur_passes}
+        new_optimizations = true
+    }}
+    shadow {{
+        enabled = true
+        range = 16
+        render_power = 3
+        color = rgba(00000066)
+    }}
+}}
+
+animations {{
+    enabled = true
+    bezier = bfcurve, {bezier}
+    animation = windows, 1, 5, bfcurve, popin 85%
+    animation = border, 1, 6, default
+    animation = fade, 1, 5, default
+    animation = workspaces, 1, 5, bfcurve, slide
+}}
+"""
+    (hypr_dir / "theme.conf").write_text(hypr_theme, encoding="utf-8")
+
+    # 2. Waybar config & CSS
+    wb_json, wb_css = _build_waybar_files(h)
+    (waybar_dir / "config.jsonc").write_text(wb_json, encoding="utf-8")
+    (waybar_dir / "style.css").write_text(wb_css, encoding="utf-8")
+
+    # 3. Kitty terminal colors (preserving smart Ctrl+C/Ctrl+V in kitty.conf)
+    k_bg = h.get("kitty_bg", "#0f172a")
+    k_fg = h.get("kitty_fg", "#e2e8f0")
+    k_op = float(h.get("kitty_opacity", 0.90))
+    kitty_theme = f"""# Managed live by Blue Fire Theme Hub ({rice.get('id', 'custom')})
+foreground            {k_fg}
+background            {k_bg}
+background_opacity    {k_op}
+selection_foreground  #ffffff
+selection_background  {accent}
+cursor                {accent}
+cursor_text_color     {k_bg}
+url_color             {accent}
+"""
+    (kitty_dir / "theme.conf").write_text(kitty_theme, encoding="utf-8")
+    run_cmd(["pkill", "-SIGUSR1", "-x", "kitty"])
+
+    # 4. Rofi launcher theme
+    r_bg = h.get("bar_bg", "rgba(15, 23, 42, 0.92)")
+    r_fg = h.get("bar_fg", "#f8fafc")
+    r_rad = max(8, int(h.get("rounding", 12)))
+    rofi_rasi = f"""* {{
+    bg: {r_bg};
+    bg-alt: rgba(30, 41, 59, 0.72);
+    fg: {r_fg};
+    accent: {accent};
+    background-color: transparent;
+    text-color: @fg;
+}}
+
+window {{
+    width: 560px;
+    background-color: @bg;
+    border: 2px solid @accent;
+    border-radius: {r_rad}px;
+    padding: 14px;
+}}
+
+inputbar {{
+    background-color: @bg-alt;
+    border-radius: {max(6, r_rad - 4)}px;
+    padding: 10px 12px;
+    margin: 0 0 10px 0;
+    children: [ prompt, entry ];
+}}
+
+prompt {{
+    text-color: @accent;
+    margin: 0 10px 0 0;
+}}
+
+listview {{
+    lines: 8;
+    spacing: 4px;
+    scrollbar: false;
+}}
+
+element {{
+    padding: 8px 10px;
+    border-radius: {max(6, r_rad - 4)}px;
+}}
+
+element selected {{
+    background-color: @accent;
+    text-color: #ffffff;
+}}
+
+element-icon {{
+    size: 24px;
+    margin: 0 10px 0 0;
+}}
+"""
+    (rofi_dir / "theme.rasi").write_text(rofi_rasi, encoding="utf-8")
+
+    # 5. Reload Hyprland + Waybar + Wallpaper live
+    run_cmd(["hyprctl", "reload"])
+    run_cmd(["pkill", "-x", "waybar"])
+    if shutil.which("waybar"):
+        subprocess.Popen(["waybar"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    wp = _pick_wallpaper(rice)
+    if wp is not None:
+        if shutil.which("awww"):
+            run_cmd(["awww", "img", str(wp), "--transition-type", "grow", "--transition-duration", "0.6"])
+        elif shutil.which("hyprctl") and shutil.which("hyprpaper"):
+            run_cmd(["hyprctl", "hyprpaper", "preload", str(wp)])
+            run_cmd(["hyprctl", "hyprpaper", "wallpaper", f",{wp}"])
+    return notes
+
+
 def _apply_kwin_rice(kwin_cfg: dict, aurorae_name: str) -> None:
     """Apply KWin blur, noise, window opacity rules, and Aurorae borders cleanly."""
     aurorae_roots = [pathlib.Path("/usr/share/aurorae/themes"), pathlib.Path.home() / ".local/share/aurorae/themes"]
@@ -216,8 +577,8 @@ def _apply_kwin_rice(kwin_cfg: dict, aurorae_name: str) -> None:
     run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"])
 
 
-def apply_rice_profile(rice: dict) -> list[str]:
-    """Snapshot configs, apply visual rice + KWin settings, and rebuild Plasma panels live."""
+def apply_rice_profile(rice: dict, notify: bool = True) -> list[str]:
+    """Snapshot configs and apply full rice live on Hyprland and/or KDE Plasma."""
     snapshot_configs()
     notes: list[str] = []
 
@@ -227,41 +588,25 @@ def apply_rice_profile(rice: dict) -> list[str]:
     icon_roots = [pathlib.Path("/usr/share/icons"), pathlib.Path.home() / ".local/share/icons"]
     plasmoid_roots = [pathlib.Path("/usr/share/plasma/plasmoids"), pathlib.Path.home() / ".local/share/plasma/plasmoids"]
 
-    # 1. Color scheme + accent
+    # Always keep Qt/KDE color scheme & icons consistent for Qt apps across both sessions
     scheme = rice.get("color_scheme", "Nordic")
     if not _exists_file(scheme_roots, f"{scheme}.colors"):
         scheme = rice.get("fallback_color_scheme", "Nordic")
     if _exists_file(scheme_roots, f"{scheme}.colors"):
         run_cmd(["plasma-apply-colorscheme", scheme])
-    else:
-        run_cmd(["plasma-apply-colorscheme", "BreezeDark"])
-        notes.append("color fallback")
 
     accent = rice.get("accent", "")
     if accent:
         kwrite("kdeglobals", "General", "accentColorFromWallpaper", "false")
         run_cmd(["plasma-apply-colorscheme", "--accent-color", accent])
 
-    # 2. Plasma desktop theme
-    desktop_theme = rice.get("desktop_theme", "Nordic")
-    if not _exists_dir(plasma_roots, desktop_theme):
-        desktop_theme = rice.get("fallback_desktop_theme", "Nordic")
-    if not _exists_dir(plasma_roots, desktop_theme):
-        desktop_theme = "Nordic" if _exists_dir(plasma_roots, "Nordic") else "default"
-        notes.append(f"plasma fallback: {desktop_theme}")
-    run_cmd(["plasma-apply-desktoptheme", desktop_theme])
-
-    # 3. Icon theme
     icon_theme = rice.get("icon_theme", DEFAULT_ICON_THEME)
     if not _exists_dir(icon_roots, icon_theme):
         icon_theme = rice.get("fallback_icon_theme", DEFAULT_ICON_THEME)
     if not _exists_dir(icon_roots, icon_theme):
         icon_theme = "breeze-dark"
     kwrite("kdeglobals", "Icons", "Theme", icon_theme)
-    if os.path.exists("/usr/lib/plasma-changeicons"):
-        run_cmd(["/usr/lib/plasma-changeicons", icon_theme])
 
-    # 4. Kvantum or clean Breeze fallback
     kv_name = rice.get("kvantum", "")
     if _exists_dir(kvantum_roots, kv_name):
         kv_conf = pathlib.Path.home() / ".config" / "Kvantum" / "kvantum.kvconfig"
@@ -272,28 +617,39 @@ def apply_rice_profile(rice: dict) -> list[str]:
     else:
         kwrite("kdeglobals", "KDE", "widgetStyle", "Breeze")
 
-    # 5. KWin blur, opacity rules & Aurorae borders
-    _apply_kwin_rice(rice.get("_kwin", {}), rice.get("aurorae", "Nordic"))
+    if is_hyprland():
+        notes.extend(apply_hyprland_rice(rice))
 
-    # 6. Static image wallpaper if mode == "image" (slideshow is applied inside layout.js)
-    if rice.get("wallpaper_mode", "image") == "image":
-        wp = pathlib.Path(rice.get("wallpaper_image", ""))
-        if not wp.is_file():
-            sys_wps = sorted(pathlib.Path("/usr/share/wallpapers/BlueFire").glob("*"))
-            wp = sys_wps[0] if sys_wps else wp
-        if wp.is_file():
-            run_cmd(["plasma-apply-wallpaperimage", str(wp)])
+    if is_plasma():
+        desktop_theme = rice.get("desktop_theme", "Nordic")
+        if not _exists_dir(plasma_roots, desktop_theme):
+            desktop_theme = rice.get("fallback_desktop_theme", "Nordic")
+        if not _exists_dir(plasma_roots, desktop_theme):
+            desktop_theme = "Nordic" if _exists_dir(plasma_roots, "Nordic") else "default"
+            notes.append(f"plasma fallback: {desktop_theme}")
+        run_cmd(["plasma-apply-desktoptheme", desktop_theme])
+        if os.path.exists("/usr/lib/plasma-changeicons"):
+            run_cmd(["/usr/lib/plasma-changeicons", icon_theme])
 
-    # 7. Rebuild entire Plasma panel/top-bar/dock/island layout live
-    layout_js = rice["_layout_js"]
-    has_glassy_monitor = _exists_dir(plasmoid_roots, "org.muddyblack.glassySystemMonitor")
-    layout_js = layout_js.replace("__USE_GLASSY_MONITOR__", "true" if has_glassy_monitor else "false")
-    ok, _ = run_cmd(
-        ["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", layout_js],
-        timeout=15,
-    )
-    if not ok:
-        notes.append("plasmashell layout script skipped")
+        _apply_kwin_rice(rice.get("_kwin", {}), rice.get("aurorae", "Nordic"))
+
+        if rice.get("wallpaper_mode", "image") == "image":
+            wp = _pick_wallpaper(rice)
+            if wp is not None:
+                run_cmd(["plasma-apply-wallpaperimage", str(wp)])
+
+        layout_js = rice["_layout_js"]
+        has_glassy_monitor = _exists_dir(plasmoid_roots, "org.muddyblack.glassySystemMonitor")
+        layout_js = layout_js.replace("__USE_GLASSY_MONITOR__", "true" if has_glassy_monitor else "false")
+        ok, _ = run_cmd(
+            ["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", layout_js],
+            timeout=15,
+        )
+        if not ok:
+            notes.append("plasmashell layout script skipped")
+
+    if notify and shutil.which("notify-send"):
+        run_cmd(["notify-send", "-a", "Blue Fire OS", "-i", "bluefire-theme-hub", "Blue Fire Theme Hub", f"Applied: {rice.get('name')}"])
 
     return notes
 
@@ -303,8 +659,8 @@ class ThemeHubWindow(QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("Blue Fire Theme Hub — Full Desktop Rice Engine")
-        self.setMinimumSize(960, 660)
+        self.setWindowTitle("Blue Fire Theme Hub — Hyprland & Plasma Rice Swapper")
+        self.setMinimumSize(980, 680)
         icon = QIcon.fromTheme("bluefire-theme-hub")
         if icon.isNull() and os.path.exists(ICON_PATH):
             icon = QIcon(ICON_PATH)
@@ -320,10 +676,11 @@ class ThemeHubWindow(QMainWindow):
 
         top = QHBoxLayout()
         hdr = QVBoxLayout()
-        title = QLabel("Blue Fire Theme Hub — Full Hyprland & Liquid Glass Rice Swapper")
+        session_name = "Hyprland" if is_hyprland() else "KDE Plasma"
+        title = QLabel(f"Blue Fire Theme Hub — Live {session_name} Rice Swapper")
         title.setObjectName("Title")
         sub = QLabel(
-            "One-click live transformation across 5 distinct Hyprland projects + Blue Fire Default (zero logout)."
+            f"One-click live transformation across {len(self.rices)} themes (macOS Tahoe, iOS Island, Tokyo Night, Everforest + 5 Hyprland rices)."
         )
         sub.setObjectName("Subtitle")
         hdr.addWidget(title)
@@ -350,7 +707,7 @@ class ThemeHubWindow(QMainWindow):
         root.addWidget(scroll)
 
         self.status_label = QLabel(
-            f"Loaded {len(self.rices)} full rice profiles from {RICES_DIR} — auto-backups in {BACKUP_ROOT}"
+            f"Loaded {len(self.rices)} live rice profiles from {RICES_DIR} — auto-backups in {BACKUP_ROOT}"
         )
         self.status_label.setObjectName("Subtitle")
         root.addWidget(self.status_label)
@@ -390,7 +747,7 @@ class ThemeHubWindow(QMainWindow):
 
         visual_diff = rice.get("visual_diff", "")
         if visual_diff:
-            diff_lbl = QLabel(f"Why it looks different: {visual_diff}")
+            diff_lbl = QLabel(f"Visual layout: {visual_diff}")
             diff_lbl.setObjectName("Subtitle")
             diff_lbl.setWordWrap(True)
             outer.addWidget(diff_lbl)
@@ -401,8 +758,8 @@ class ThemeHubWindow(QMainWindow):
         btn_row.addWidget(repo_lbl)
         btn_row.addStretch()
 
-        apply_btn = QPushButton("Apply Full Rice")
-        if rice.get("id") == "bluefire-default":
+        apply_btn = QPushButton("Apply Live (<1s)")
+        if rice.get("id") in ("bluefire-default", "macos-tahoe", "ios-pill"):
             apply_btn.setObjectName("PrimaryBtn")
         apply_btn.clicked.connect(lambda _c=False, r=rice: self.on_apply(r))
         btn_row.addWidget(apply_btn)
@@ -421,12 +778,20 @@ class ThemeHubWindow(QMainWindow):
             return
         notes = apply_rice_profile(default_rice)
         suffix = f" ({'; '.join(notes)})" if notes else ""
-        self.status_label.setText(
-            f"Restored Blue Fire Default (Win10 bottom bar, Nordic dark, #007AFF, Tela icons){suffix}"
-        )
+        self.status_label.setText(f"Restored Blue Fire Default (#007AFF, Nordic dark, Tela icons){suffix}")
 
 
 def main() -> int:
+    if len(sys.argv) >= 3 and sys.argv[1] == "--apply":
+        target = sys.argv[2]
+        notify = "--no-notify" not in sys.argv
+        rice = next((r for r in discover_rices() if r.get("id") == target), None)
+        if rice is None:
+            print(f"Theme not found: {target}", file=sys.stderr)
+            return 1
+        apply_rice_profile(rice, notify=notify)
+        return 0
+
     app = QApplication(sys.argv)
     app.setStyleSheet(DARK_STYLE)
     win = ThemeHubWindow()

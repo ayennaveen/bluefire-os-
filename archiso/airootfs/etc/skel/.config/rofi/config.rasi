@@ -1,0 +1,9 @@
+configuration {
+    modi: "drun,run,window";
+    show-icons: true;
+    icon-theme: "Tela-circle-blue-dark";
+    display-drun: "Apps";
+    drun-display-format: "{name}";
+    font: "Noto Sans 11";
+}
+@theme "~/.config/rofi/theme.rasi"

@@ -1,0 +1,50 @@
+* {
+    bg: rgba(15, 23, 42, 0.92);
+    bg-alt: rgba(30, 41, 59, 0.88);
+    fg: #f8fafc;
+    accent: #007AFF;
+    background-color: transparent;
+    text-color: @fg;
+}
+
+window {
+    width: 560px;
+    background-color: @bg;
+    border: 2px solid @accent;
+    border-radius: 14px;
+    padding: 14px;
+}
+
+inputbar {
+    background-color: @bg-alt;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 0 0 10px 0;
+    children: [ prompt, entry ];
+}
+
+prompt {
+    text-color: @accent;
+    margin: 0 10px 0 0;
+}
+
+listview {
+    lines: 8;
+    spacing: 4px;
+    scrollbar: false;
+}
+
+element {
+    padding: 8px 10px;
+    border-radius: 8px;
+}
+
+element selected {
+    background-color: @accent;
+    text-color: #ffffff;
+}
+
+element-icon {
+    size: 24px;
+    margin: 0 10px 0 0;
+}

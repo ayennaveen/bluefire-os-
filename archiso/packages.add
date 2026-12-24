@@ -76,3 +76,27 @@ protontricks
 python-pyqt6
 cava
 earlyoom
+pacman-contrib
+
+# Hyprland Wayland Default Session & Rice Stack
+hyprland
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+waybar
+rofi
+wofi
+kitty
+swaync
+awww
+hyprpaper
+hyprlock
+wl-clipboard
+cliphist
+brightnessctl
+pamixer
+playerctl
+grim
+slurp
+qt5-wayland
+qt6-wayland
+ttf-jetbrains-mono-nerd

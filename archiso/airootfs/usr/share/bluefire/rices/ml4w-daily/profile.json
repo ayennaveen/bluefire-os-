@@ -1,6 +1,6 @@
 {
   "id": "ml4w-daily",
-  "order": 3,
+  "order": 7,
   "name": "ML4W Daily Driver",
   "subtitle": "Spacious daily-driver layout with adaptive Material colors, floating top panel & left sidebar dock",
   "changes": "Floating Top Bar + Left Vertical Sidebar Dock + Material Colors + Slideshow",
@@ -14,5 +14,30 @@
   "accent": "#d0bcff",
   "wallpaper_mode": "slideshow",
   "wallpaper_dir": "/usr/share/wallpapers/BlueFire",
-  "reference_repo": "mylinuxforwork/dotfiles"
+  "reference_repo": "mylinuxforwork/dotfiles",
+  "hypr": {
+    "gaps_in": 6,
+    "gaps_out": 12,
+    "border_size": 2,
+    "rounding": 14,
+    "active_border": "rgba(d0bcffee) rgba(90caf9ee) 45deg",
+    "inactive_border": "rgba(33415577)",
+    "active_opacity": 0.96,
+    "inactive_opacity": 0.90,
+    "blur_size": 7,
+    "blur_passes": 2,
+    "bezier": "0.22, 1, 0.36, 1",
+    "bar_position": "top",
+    "bar_height": 36,
+    "bar_margin_top": 8,
+    "bar_margin_bottom": 0,
+    "bar_margin_sides": 18,
+    "bar_radius": 14,
+    "bar_bg": "rgba(22, 24, 34, 0.88)",
+    "bar_fg": "#ede7f6",
+    "bar_accent": "#d0bcff",
+    "kitty_bg": "#161822",
+    "kitty_fg": "#ede7f6",
+    "kitty_opacity": 0.91
+  }
 }

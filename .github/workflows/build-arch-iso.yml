@@ -37,7 +37,7 @@ jobs:
           pacman -Sy --noconfirm archlinux-keyring
           pacman -Syu --noconfirm archiso git python
 
-      - name: Prepare Blue Fire OS v0.4.2 archiso profile
+      - name: Prepare Blue Fire OS v0.5 archiso profile
         run: |
           set -euo pipefail
           rm -rf out

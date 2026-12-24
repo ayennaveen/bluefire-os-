@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Blue Fire System Cleaner
-GenericName=System Maintenance Tool
-Comment=Clean pacman caches, remove orphan packages, and vacuum systemd journals
+Name=Blue Fire RAM & Cache Cleaner
+GenericName=One-Click RAM & System Cleaner
+Comment=Drop RAM pagecache, trim pacman cache, clear thumbnails, and vacuum systemd journals
 Exec=/usr/local/bin/bluefire-clean
 Icon=user-trash
-Terminal=true
+Terminal=false
 Categories=System;Utility;

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+TARGET="${1:-}"
+if [ -z "$TARGET" ] || [ "$TARGET" = "--toggle" ]; then
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] || [ "${XDG_CURRENT_DESKTOP:-}" = "Hyprland" ]; then
+        TARGET="plasma"
+    else
+        TARGET="hyprland"
+    fi
+fi
+
+case "$TARGET" in
+    hyprland)
+        SESSION_FILE="hyprland.desktop"
+        LABEL="Hyprland"
+        ;;
+    plasma|kde)
+        SESSION_FILE="plasma.desktop"
+        LABEL="KDE Plasma 6"
+        ;;
+    *)
+        echo "Usage: bluefire-session-switch [hyprland|plasma|--toggle]" >&2
+        exit 1
+        ;;
+esac
+
+printf '[Autologin]\nUser=bluefire\nSession=%s\n' "$SESSION_FILE" | sudo tee /etc/sddm.conf.d/autologin.conf >/dev/null
+
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send -a "Blue Fire OS" -i system-switch-user "Blue Fire OS" "Switching session to ${LABEL}..." >/dev/null 2>&1 || true
+fi
+
+sleep 0.5
+
+if [ -n "${XDG_SESSION_ID:-}" ] && command -v loginctl >/dev/null 2>&1; then
+    loginctl terminate-session "$XDG_SESSION_ID"
+elif [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+    hyprctl dispatch exit
+elif command -v qdbus6 >/dev/null 2>&1; then
+    qdbus6 org.kde.Shutdown /Shutdown logout >/dev/null 2>&1 || true
+fi

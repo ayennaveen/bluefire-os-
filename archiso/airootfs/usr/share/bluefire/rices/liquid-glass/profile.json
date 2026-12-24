@@ -1,6 +1,6 @@
 {
   "id": "liquid-glass",
-  "order": 5,
+  "order": 9,
   "name": "Liquid Glass Capsule",
   "subtitle": "Single bottom capsule dock/launcher with max refractive frosted blur & prismatic active borders",
   "changes": "Single Bottom Capsule Dock + Max 15/15 Liquid Glass Blur (No Top Bar)",
@@ -14,5 +14,30 @@
   "accent": "#38bdf8",
   "wallpaper_mode": "image",
   "wallpaper_image": "/usr/share/wallpapers/BlueFire/Boxes.png",
-  "reference_repo": "sudarshanmg/liquid-glass"
+  "reference_repo": "sudarshanmg/liquid-glass",
+  "hypr": {
+    "gaps_in": 8,
+    "gaps_out": 14,
+    "border_size": 2,
+    "rounding": 20,
+    "active_border": "rgba(38bdf8ee) rgba(818cf8ee) 45deg",
+    "inactive_border": "rgba(56bdf844)",
+    "active_opacity": 0.88,
+    "inactive_opacity": 0.80,
+    "blur_size": 12,
+    "blur_passes": 4,
+    "bezier": "0.25, 1.25, 0.5, 1.0",
+    "bar_position": "capsule",
+    "bar_height": 44,
+    "bar_margin_top": 0,
+    "bar_margin_bottom": 10,
+    "bar_margin_sides": 240,
+    "bar_radius": 24,
+    "bar_bg": "rgba(15, 23, 42, 0.68)",
+    "bar_fg": "#f0f9ff",
+    "bar_accent": "#38bdf8",
+    "kitty_bg": "#0f172a",
+    "kitty_fg": "#f0f9ff",
+    "kitty_opacity": 0.84
+  }
 }

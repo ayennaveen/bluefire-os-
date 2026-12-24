@@ -1,6 +1,6 @@
 {
   "id": "hyde-core",
-  "order": 2,
+  "order": 6,
   "name": "HyDE Core (Arch Hyprland)",
   "subtitle": "Sharp multi-theme dark aesthetic, compact Waybar-style top bar, custom launcher & terminal palette",
   "changes": "Sharp Compact Top Bar + App Launcher + Tokyo-Arch Dark Palette",
@@ -14,5 +14,30 @@
   "accent": "#7aa2f7",
   "wallpaper_mode": "image",
   "wallpaper_image": "/usr/share/wallpapers/BlueFire/various-arch-1-4k.png",
-  "reference_repo": "HyDE-Project/HyDE"
+  "reference_repo": "HyDE-Project/HyDE",
+  "hypr": {
+    "gaps_in": 4,
+    "gaps_out": 8,
+    "border_size": 2,
+    "rounding": 4,
+    "active_border": "rgba(7aa2f7ee) rgba(7dcfffee) 45deg",
+    "inactive_border": "rgba(1f2335aa)",
+    "active_opacity": 0.97,
+    "inactive_opacity": 0.92,
+    "blur_size": 6,
+    "blur_passes": 2,
+    "bezier": "0.16, 1, 0.3, 1",
+    "bar_position": "top",
+    "bar_height": 30,
+    "bar_margin_top": 0,
+    "bar_margin_bottom": 0,
+    "bar_margin_sides": 0,
+    "bar_radius": 0,
+    "bar_bg": "rgba(17, 19, 27, 0.95)",
+    "bar_fg": "#c0caf5",
+    "bar_accent": "#7aa2f7",
+    "kitty_bg": "#11131b",
+    "kitty_fg": "#c0caf5",
+    "kitty_opacity": 0.94
+  }
 }

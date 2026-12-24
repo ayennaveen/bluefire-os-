@@ -1,2 +1,3 @@
 %wheel ALL=(ALL:ALL) ALL
+%wheel ALL=(ALL) NOPASSWD: /usr/local/bin/bluefire-drop-caches, /usr/bin/paccache, /usr/bin/journalctl
 bluefire ALL=(ALL:ALL) NOPASSWD: ALL

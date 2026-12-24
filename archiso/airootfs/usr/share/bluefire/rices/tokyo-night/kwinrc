@@ -1,0 +1,7 @@
+{
+  "blur_enabled": true,
+  "blur_strength": 9,
+  "noise_strength": 3,
+  "opacity_active": 96,
+  "opacity_inactive": 90
+}

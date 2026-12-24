@@ -387,6 +387,12 @@ for (var i = 0; i < allDesktops.length; i++) {{
             if is_video:
                 self._apply_desktop_video(path)
             else:
+                if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+                    if shutil.which("awww"):
+                        run_cmd(["awww", "img", str(path), "--transition-type", "grow", "--transition-duration", "0.6"])
+                    elif shutil.which("hyprctl") and shutil.which("hyprpaper"):
+                        run_cmd(["hyprctl", "hyprpaper", "preload", str(path)])
+                        run_cmd(["hyprctl", "hyprpaper", "wallpaper", f",{path}"])
                 run_cmd(["plasma-apply-wallpaperimage", str(path)])
         if lock:
             if is_video:

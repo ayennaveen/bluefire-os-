@@ -1,0 +1,10 @@
+{
+  "positionX": "right",
+  "positionY": "top",
+  "control-center-margin-top": 12,
+  "control-center-margin-right": 12,
+  "control-center-width": 380,
+  "notification-window-width": 360,
+  "timeout": 6,
+  "widgets": ["title", "dnd", "notifications", "volume", "backlight"]
+}

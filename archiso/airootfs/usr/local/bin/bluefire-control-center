@@ -45,7 +45,7 @@ CARDS = [
     ),
     (
         "Theme Hub",
-        "Switch live across 5 Hyprland rices or restore default",
+        "Switch live (<1s) across 10 themes (macOS Tahoe, iOS Pill, Tokyo Night, Everforest + Hyprland rices)",
         "bluefire-theme-hub",
         ["/usr/local/bin/bluefire-theme-hub"],
         False,
@@ -73,10 +73,10 @@ CARDS = [
     ),
     (
         "System Cleaner",
-        "Clean pacman cache, orphans, journals & Flatpak runtimes",
+        "One-click RAM pagecache, pacman, thumbnail & journal cleaner",
         "user-trash",
         ["/usr/local/bin/bluefire-clean"],
-        True,
+        False,
     ),
     (
         "Liquid Glass Toggle",
@@ -152,7 +152,11 @@ def read_os_banner() -> str:
                 return line.split("=", 1)[1].strip().strip('"')
     except Exception:
         pass
-    return "Blue Fire OS 0.4"
+    return "Blue Fire OS 0.5"
+
+
+def is_hyprland() -> bool:
+    return bool(os.environ.get("HYPRLAND_INSTANCE_SIGNATURE")) or os.environ.get("XDG_CURRENT_DESKTOP") == "Hyprland"
 
 
 class ControlCenterWindow(QMainWindow):
@@ -176,13 +180,23 @@ class ControlCenterWindow(QMainWindow):
         header.addWidget(logo)
 
         hdr_text = QVBoxLayout()
+        session_label = "Hyprland" if is_hyprland() else "KDE Plasma 6"
         title = QLabel("Blue Fire Control Center")
         title.setObjectName("Title")
-        sub = QLabel(f"{read_os_banner()} — Unified Customization, Layout & System Suite")
+        sub = QLabel(f"{read_os_banner()} ({session_label}) — Unified Customization, Layout & System Suite")
         sub.setObjectName("Subtitle")
         hdr_text.addWidget(title)
         hdr_text.addWidget(sub)
         header.addLayout(hdr_text, 1)
+
+        switch_label = "Switch to KDE Plasma" if is_hyprland() else "Switch to Hyprland"
+        switch_btn = QPushButton(switch_label)
+        switch_btn.clicked.connect(
+            lambda _c=False, lbl=switch_label: self.launch_command(
+                ["/usr/local/bin/bluefire-session-switch", "--toggle"], False, lbl
+            )
+        )
+        header.addWidget(switch_btn)
         root.addLayout(header)
 
         grid = QGridLayout()
@@ -311,8 +325,12 @@ if (!removed && allDesktops.length > 0) {{
     def launch_command(self, cmd: list[str], in_terminal: bool, label: str) -> None:
         try:
             if in_terminal:
-                if shutil.which("konsole"):
+                if is_hyprland() and shutil.which("kitty"):
+                    subprocess.Popen(["kitty", "-e", *cmd], start_new_session=True)
+                elif shutil.which("konsole"):
                     subprocess.Popen(["konsole", "-e", *cmd], start_new_session=True)
+                elif shutil.which("kitty"):
+                    subprocess.Popen(["kitty", "-e", *cmd], start_new_session=True)
                 elif shutil.which("kioclient"):
                     desktop_name = f"{pathlib.Path(cmd[0]).name}.desktop"
                     subprocess.Popen(["kioclient", "exec", f"/usr/share/applications/{desktop_name}"], start_new_session=True)

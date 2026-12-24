@@ -77,6 +77,19 @@ apply_layout() {
             ;;
     esac
 
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+        local hypr_rice="bluefire-default"
+        case "$target" in
+            win10) hypr_rice="bluefire-default" ;;
+            win11) hypr_rice="end4-material" ;;
+            macos) hypr_rice="macos-tahoe" ;;
+        esac
+        /usr/local/bin/bluefire-theme-hub --apply "$hypr_rice" --no-notify >/dev/null 2>&1 || true
+        echo "Applied Hyprland layout: $label"
+        notify_user "$label"
+        return 0
+    fi
+
     require_plasma
 
     qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "
