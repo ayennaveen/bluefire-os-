@@ -28,7 +28,7 @@ fi
 if [ -n "$PKG_CACHE" ]; then
   mkdir -p "$PKG_CACHE"
   if grep -qE '^#?CacheDir\s*=' "$PROFILE_DIR/pacman.conf"; then
-    sed -i "s|^#*CacheDir\s*=.*|CacheDir = ${PKG_CACHE}/|" "$PROFILE_DIR/pacman.conf"
+    sed -i -E "s|^#?CacheDir\s*=.*|CacheDir = ${PKG_CACHE}/|" "$PROFILE_DIR/pacman.conf"
   else
     sed -i "/^\[options\]/a CacheDir = ${PKG_CACHE}/" "$PROFILE_DIR/pacman.conf"
   fi
@@ -258,7 +258,7 @@ sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' "$PROFILE_DIR/profiledef.sh"
 sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' "$PROFILE_DIR/profiledef.sh"
 sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.5 Live Desktop"/' "$PROFILE_DIR/profiledef.sh"
 sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '${ZSTD_LEVEL}')|" "$PROFILE_DIR/profiledef.sh"
-sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-theme-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-hypr-init"]="0:0:755"\n  ["/usr/local/bin/bluefire-session-switch"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
+sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-theme-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-hypr-init"]="0:0:755"\n  ["/usr/local/bin/bluefire-hyprland-session"]="0:0:755"\n  ["/usr/local/bin/bluefire-session-switch"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
 
 # Pre-build validation checks
 echo "=== Pre-build validation (zstd level: $ZSTD_LEVEL) ==="
@@ -310,7 +310,13 @@ grep -qxF "kitty" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "awww" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "wl-clipboard" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "pacman-contrib" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "Session=hyprland.desktop" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/autologin.conf"
+grep -qxF "sddm-kcm" "$PROFILE_DIR/packages.x86_64"
+grep -qxF "qt6-5compat" "$PROFILE_DIR/packages.x86_64"
+grep -qxF "qt6-virtualkeyboard" "$PROFILE_DIR/packages.x86_64"
+grep -qxF "Session=bluefire-hyprland.desktop" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/autologin.conf"
+grep -qxF "Current=elarun" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/theme.conf"
+test -f "$PROFILE_DIR/airootfs/usr/share/wayland-sessions/bluefire-hyprland.desktop"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-hyprland-session"
 grep -qF "map ctrl+c" "$PROFILE_DIR/airootfs/etc/skel/.config/kitty/kitty.conf"
 grep -qF "copy_or_interrupt" "$PROFILE_DIR/airootfs/etc/skel/.config/kitty/kitty.conf"
 grep -qF "paste_from_clipboard" "$PROFILE_DIR/airootfs/etc/skel/.config/kitty/kitty.conf"

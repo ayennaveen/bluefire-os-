@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Blue Fire Hyprland
+Comment=Blue Fire OS Hyprland Wayland session with VM & Intel UHD fallbacks
+Exec=/usr/local/bin/bluefire-hyprland-session
+TryExec=Hyprland
+Type=Application
+DesktopNames=Hyprland

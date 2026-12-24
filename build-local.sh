@@ -54,10 +54,11 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-mkdir -p "$PKG_CACHE" "$PKG_CACHE/repos" "$OUT_DIR"
+REPO_CACHE="${BLUEFIRE_REPO_CACHE:-$PKG_CACHE/repos}"
+mkdir -p "$PKG_CACHE" "$REPO_CACHE" "$OUT_DIR"
 PKG_CACHE="$(cd -- "$PKG_CACHE" && pwd)"
 OUT_DIR="$(cd -- "$OUT_DIR" && pwd)"
-REPO_CACHE="$PKG_CACHE/repos"
+REPO_CACHE="$(cd -- "$REPO_CACHE" && pwd)"
 
 # If running on Linux Mint / Ubuntu / non-Arch host without mkarchiso, launch privileged Arch container
 if [ "$IN_CONTAINER" != "1" ] && ! command -v mkarchiso >/dev/null 2>&1; then
@@ -139,26 +140,19 @@ setup_offline_pacman_conf() {
     exit 1
   fi
 
-  local db_file="$cache_dir/bluefire-offline.db.tar.gz"
-  local needs_db=0
-  if [ ! -f "$db_file" ]; then
-    needs_db=1
-  elif [ -n "$(find "$cache_dir" -maxdepth 1 -name '*.pkg.tar.*' ! -name '*.sig' -newer "$db_file" -print -quit)" ]; then
-    needs_db=1
-  fi
+  local repo_dir="/tmp/bluefire-offline-repo"
+  rm -rf "$repo_dir"
+  mkdir -p "$repo_dir"
+  for p in "$cache_dir"/*.pkg.tar.*; do
+    case "$p" in
+      *.sig|*.part) continue ;;
+      *) ln -sf "$p" "$repo_dir/" ;;
+    esac
+  done
 
-  if [ "$needs_db" = "1" ]; then
-    echo ">>> Indexing cached packages in $cache_dir for offline build..."
-    rm -f "$cache_dir"/bluefire-offline.db* "$cache_dir"/bluefire-offline.files*
-    local valid_pkgs=()
-    for p in "$cache_dir"/*.pkg.tar.*; do
-      case "$p" in
-        *.sig) continue ;;
-        *) valid_pkgs+=("$p") ;;
-      esac
-    done
-    repo-add -n -R "$db_file" "${valid_pkgs[@]}"
-  fi
+  local db_file="$repo_dir/bluefire-offline.db.tar.gz"
+  echo ">>> Indexing cached packages from $cache_dir for offline build..."
+  repo-add -q -n -R "$db_file" "$repo_dir"/*.pkg.tar.*
 
   cat > "$dest_conf" <<EOF
 [options]
@@ -172,7 +166,7 @@ LocalFileSigLevel = Optional
 
 [bluefire-offline]
 SigLevel = Optional TrustAll
-Server = file://${cache_dir}
+Server = file://${repo_dir}
 EOF
 }
 

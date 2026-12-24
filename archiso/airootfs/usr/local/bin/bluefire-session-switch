@@ -12,7 +12,7 @@ fi
 
 case "$TARGET" in
     hyprland)
-        SESSION_FILE="hyprland.desktop"
+        SESSION_FILE="bluefire-hyprland.desktop"
         LABEL="Hyprland"
         ;;
     plasma|kde)

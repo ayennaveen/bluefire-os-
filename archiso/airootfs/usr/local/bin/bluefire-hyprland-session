@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+LOG_FILE="/tmp/hyprland-session.log"
+mkdir -p "$HOME/.config/hypr"
+
+{
+    echo "=== Blue Fire Hyprland Session $(date -Is) ==="
+    echo "Virt: $(systemd-detect-virt 2>/dev/null || echo none)"
+} > "$LOG_FILE"
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Hyprland
+export XDG_SESSION_DESKTOP=Hyprland
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_QPA_PLATFORMTHEME=kde
+export MOZ_ENABLE_WAYLAND=1
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+
+VIRT_TYPE="$(systemd-detect-virt 2>/dev/null || true)"
+case "$VIRT_TYPE" in
+    oracle|kvm|qemu|vmware|microsoft|xen)
+        export LIBGL_ALWAYS_SOFTWARE=1
+        export WLR_RENDERER_ALLOW_SOFTWARE=1
+        export WLR_NO_HARDWARE_CURSORS=1
+        export AQ_NO_MODIFIERS=1
+        export ELECTRON_OZONE_PLATFORM_HINT=auto
+        cat > "$HOME/.config/hypr/vm-fallback.conf" <<'EOF'
+# Auto-generated VM compatibility overrides (VirtualBox / QEMU / VMware)
+cursor {
+    no_hardware_cursors = true
+}
+
+decoration {
+    blur {
+        enabled = false
+    }
+    shadow {
+        enabled = false
+    }
+}
+
+misc {
+    vfr = true
+}
+EOF
+        echo "Enabled software/no-modifiers VM fallbacks for: $VIRT_TYPE" >> "$LOG_FILE"
+        ;;
+    *)
+        printf '# Bare-metal GPU detected — full acceleration and blur active\n' > "$HOME/.config/hypr/vm-fallback.conf"
+        ;;
+esac
+
+if command -v Hyprland >/dev/null 2>&1; then
+    exec Hyprland >>"$LOG_FILE" 2>&1
+elif command -v start-hyprland >/dev/null 2>&1; then
+    exec start-hyprland >>"$LOG_FILE" 2>&1
+else
+    echo "Error: neither Hyprland nor start-hyprland found in PATH" >>"$LOG_FILE"
+    exit 1
+fi
