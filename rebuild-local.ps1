@@ -62,19 +62,23 @@ chmod +x build-local.sh scripts/prepare-profile.sh archiso/airootfs/usr/local/bi
 
 export BLUEFIRE_PKG_CACHE=/mnt/pkg-cache
 export BLUEFIRE_REPO_CACHE=/opt/bluefire-repo-cache
-export BLUEFIRE_OUT_DIR=/tmp/bluefire-iso-out
+export BLUEFIRE_PROFILE_DIR=/var/tmp/bluefire-profile
+export BLUEFIRE_WORK_DIR=/var/tmp/bluefire-work
+export BLUEFIRE_BUILD_LOGS=/var/tmp/bluefire-build-logs
+export BLUEFIRE_OUT_DIR=/mnt/iso-out/.local-tmp
+rm -rf "`$BLUEFIRE_WORK_DIR" "`$BLUEFIRE_PROFILE_DIR" "`$BLUEFIRE_OUT_DIR"
 mkdir -p "`$BLUEFIRE_OUT_DIR"
 
 bash ./build-local.sh $fastFlag $offlineFlag --cache-dir /mnt/pkg-cache
 
 cp -f "`$BLUEFIRE_OUT_DIR"/bluefire-os-*.iso /mnt/iso-out/
 cp -f "`$BLUEFIRE_OUT_DIR"/bluefire-os-*.iso.sha256 /mnt/iso-out/
-rm -rf "`$BLUEFIRE_OUT_DIR"
+rm -rf "`$BLUEFIRE_OUT_DIR" "`$BLUEFIRE_PROFILE_DIR" "`$BLUEFIRE_WORK_DIR"
 ls -lh /mnt/iso-out/bluefire-os-*.iso*
 "@ -replace "`r`n", "`n"
 
 Write-Host ">>> Building Blue Fire OS ISO locally (Offline=$([bool]$Offline), Fast=$(-not [bool]$Release))..." -ForegroundColor Cyan
-$remoteScript | & ssh @sshOpts "root@127.0.0.1" "bash -s"
+$remoteScript | & ssh @sshOpts "root@127.0.0.1" "tr -d '\r' | bash -s"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 if ($startedHere -and -not $KeepRunning) {

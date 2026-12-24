@@ -181,9 +181,14 @@ if [ "$IN_CONTAINER" = "1" ]; then
 fi
 
 export BLUEFIRE_REPO_DIR="$REPO_DIR"
-export BLUEFIRE_PROFILE_DIR="/tmp/bluefire-profile"
-export BLUEFIRE_WORK_DIR="/tmp/work"
-export BLUEFIRE_BUILD_LOGS="/tmp/build-logs"
+WORK_BASE="/tmp"
+TMP_AVAIL_KB="$(df -Pk /tmp | awk 'NR==2{print $4}')"
+if [ "${TMP_AVAIL_KB:-0}" -lt 12582912 ] && [ -d /var/tmp ]; then
+  WORK_BASE="/var/tmp"
+fi
+export BLUEFIRE_PROFILE_DIR="${BLUEFIRE_PROFILE_DIR:-$WORK_BASE/bluefire-profile}"
+export BLUEFIRE_WORK_DIR="${BLUEFIRE_WORK_DIR:-$WORK_BASE/bluefire-work}"
+export BLUEFIRE_BUILD_LOGS="${BLUEFIRE_BUILD_LOGS:-$WORK_BASE/bluefire-build-logs}"
 export BLUEFIRE_REPO_CACHE="$REPO_CACHE"
 export BLUEFIRE_OFFLINE="$OFFLINE"
 export BLUEFIRE_FAST="$FAST"
