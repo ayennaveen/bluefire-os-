@@ -53,7 +53,9 @@ set -euo pipefail
 mkdir -p /mnt/bluefire-repo /mnt/iso-out /mnt/pkg-cache /opt/bluefire-src /opt/bluefire-repo-cache
 mountpoint -q /mnt/bluefire-repo || mount -t vboxsf -o uid=0,gid=0 bluefire_repo /mnt/bluefire-repo
 mountpoint -q /mnt/iso-out      || mount -t vboxsf -o uid=0,gid=0 bluefire_iso /mnt/iso-out
-mountpoint -q /mnt/pkg-cache    || mount -t vboxsf -o uid=0,gid=0 bluefire_cache /mnt/pkg-cache
+if ! mountpoint -q /mnt/pkg-cache; then
+  mount /mnt/pkg-cache || mount /dev/disk/by-label/BLUEFIRE_CACHE /mnt/pkg-cache
+fi
 
 rm -rf /opt/bluefire-src/*
 rsync -a --delete --exclude '.git' --exclude 'out' --exclude 'work' --exclude 'pkg-cache' /mnt/bluefire-repo/ /opt/bluefire-src/
