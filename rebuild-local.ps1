@@ -82,14 +82,14 @@ export BLUEFIRE_REPO_CACHE=/opt/bluefire-repo-cache
 export BLUEFIRE_PROFILE_DIR=/var/tmp/bluefire-profile
 export BLUEFIRE_WORK_DIR=/var/tmp/bluefire-work
 export BLUEFIRE_BUILD_LOGS=/var/tmp/bluefire-build-logs
-export BLUEFIRE_OUT_DIR=/mnt/iso-out/.local-tmp
+export BLUEFIRE_OUT_DIR=/mnt/pkg-cache/.iso-tmp
 rm -rf "`$BLUEFIRE_WORK_DIR" "`$BLUEFIRE_PROFILE_DIR" "`$BLUEFIRE_OUT_DIR"
 mkdir -p "`$BLUEFIRE_OUT_DIR"
 
 bash ./build-local.sh $fastFlag $offlineFlag --cache-dir /mnt/pkg-cache
 
-mv -f "`$BLUEFIRE_OUT_DIR"/bluefire-os-*.iso /mnt/iso-out/
-mv -f "`$BLUEFIRE_OUT_DIR"/bluefire-os-*.iso.sha256 /mnt/iso-out/
+cp -f "`$BLUEFIRE_OUT_DIR"/bluefire-os-*.iso /mnt/iso-out/
+cp -f "`$BLUEFIRE_OUT_DIR"/bluefire-os-*.iso.sha256 /mnt/iso-out/
 rm -rf "`$BLUEFIRE_OUT_DIR" "`$BLUEFIRE_PROFILE_DIR" "`$BLUEFIRE_WORK_DIR"
 ls -lh /mnt/iso-out/bluefire-os-*.iso*
 "@ -replace "`r`n", "`n"
