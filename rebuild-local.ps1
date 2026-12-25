@@ -36,11 +36,26 @@ $sshOpts = @(
     "-o", "ConnectTimeout=5"
 )
 
-Write-Host ">>> Waiting for SSH on 127.0.0.1:$SshPort..." -ForegroundColor Cyan
+Write-Host ">>> Waiting for SSH banner on 127.0.0.1:$SshPort..." -ForegroundColor Cyan
 $ready = $false
 for ($i = 0; $i -lt 45; $i++) {
-    & ssh @sshOpts "root@127.0.0.1" "echo READY" 2>$null | Out-Null
-    if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+    $tcp = New-Object System.Net.Sockets.TcpClient
+    try {
+        $ar = $tcp.BeginConnect("127.0.0.1", $SshPort, $null, $null)
+        if ($ar.AsyncWaitHandle.WaitOne(1500, $false) -and $tcp.Connected) {
+            $stream = $tcp.GetStream()
+            $stream.ReadTimeout = 2000
+            $buf = New-Object byte[] 16
+            $n = $stream.Read($buf, 0, $buf.Length)
+            if ($n -gt 0) {
+                & ssh @sshOpts "root@127.0.0.1" "echo READY" 2>$null | Out-Null
+                if ($LASTEXITCODE -eq 0) { $ready = $true; break }
+            }
+        }
+    } catch {
+    } finally {
+        $tcp.Close()
+    }
     Start-Sleep -Seconds 2
 }
 if (-not $ready) { throw "Timed out waiting for SSH on $VmName" }

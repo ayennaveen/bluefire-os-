@@ -1,31 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Safe VM cursor fallback in case environment wasn't inherited
-if command -v systemd-detect-virt >/dev/null 2>&1 && systemd-detect-virt -q 2>/dev/null; then
-    hyprctl keyword cursor:no_hardware_cursors true >/dev/null 2>&1 || true
-fi
-
-# Start wallpaper daemon (awww replaces swww in Arch; fallback to hyprpaper)
 DEFAULT_WP="$(find /usr/share/wallpapers/BlueFire -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) | LC_ALL=C sort | head -n 1 || true)"
 
-if command -v awww-daemon >/dev/null 2>&1; then
-    pgrep -x awww-daemon >/dev/null 2>&1 || (nohup awww-daemon --format xrgb >/dev/null 2>&1 &)
-    sleep 0.3
-    if [ -n "$DEFAULT_WP" ]; then
-        awww img "$DEFAULT_WP" --transition-type grow --transition-duration 0.6 >/dev/null 2>&1 || true
+# Instant <1s wallpaper loader using swaybg (awww fallback if swaybg absent)
+if [ -n "$DEFAULT_WP" ]; then
+    if command -v swaybg >/dev/null 2>&1; then
+        pkill -x swaybg >/dev/null 2>&1 || true
+        nohup swaybg -i "$DEFAULT_WP" -m fill >/dev/null 2>&1 &
+    elif command -v awww-daemon >/dev/null 2>&1; then
+        pgrep -x awww-daemon >/dev/null 2>&1 || (nohup awww-daemon --format xrgb >/dev/null 2>&1 &)
+        sleep 0.3
+        awww img "$DEFAULT_WP" --transition-type none >/dev/null 2>&1 || true
     fi
-elif command -v hyprpaper >/dev/null 2>&1; then
-    if [ -n "$DEFAULT_WP" ]; then
-        mkdir -p "$HOME/.config/hypr"
-        printf 'preload = %s\nwallpaper = ,%s\n' "$DEFAULT_WP" "$DEFAULT_WP" > "$HOME/.config/hypr/hyprpaper.conf"
-    fi
-    pgrep -x hyprpaper >/dev/null 2>&1 || (nohup hyprpaper >/dev/null 2>&1 &)
 fi
 
-# Start panel, notification daemon, clipboard store, and polkit agent
+# Start taskbar (waybar), notifications (swaync), clipboard store, and polkit agent
 if command -v waybar >/dev/null 2>&1; then
-    pgrep -x waybar >/dev/null 2>&1 || (nohup waybar >/dev/null 2>&1 &)
+    pkill -x waybar >/dev/null 2>&1 || true
+    nohup waybar >/dev/null 2>&1 &
 fi
 if command -v swaync >/dev/null 2>&1; then
     pgrep -x swaync >/dev/null 2>&1 || (nohup swaync >/dev/null 2>&1 &)

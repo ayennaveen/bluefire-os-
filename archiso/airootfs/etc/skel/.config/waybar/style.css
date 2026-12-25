@@ -6,9 +6,9 @@
 }
 
 window#waybar {
-    background: rgba(15, 23, 42, 0.92);
+    background: rgba(15, 23, 42, 0.94);
     color: #e2e8f0;
-    border-top: 1px solid rgba(51, 65, 85, 0.8);
+    border-top: 1px solid rgba(51, 65, 85, 0.85);
 }
 
 #custom-launcher {
@@ -21,6 +21,10 @@ window#waybar {
 }
 
 #custom-controlcenter,
+#custom-themes,
+#custom-cleaner,
+#custom-terminal,
+#custom-files,
 #pulseaudio,
 #network,
 #battery,
@@ -28,11 +32,21 @@ window#waybar {
 #tray,
 #custom-notifications,
 #workspaces button {
-    background: rgba(30, 41, 59, 0.78);
+    background: rgba(30, 41, 59, 0.82);
     color: #e2e8f0;
     border-radius: 8px;
-    margin: 5px 3px;
+    margin: 5px 2px;
     padding: 0 8px;
+}
+
+#custom-controlcenter:hover,
+#custom-themes:hover,
+#custom-cleaner:hover,
+#custom-terminal:hover,
+#custom-files:hover,
+#workspaces button:hover {
+    background: rgba(0, 122, 255, 0.35);
+    color: #ffffff;
 }
 
 #workspaces button.active {

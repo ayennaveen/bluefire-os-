@@ -210,7 +210,7 @@ def _shared_waybar_modules() -> dict:
         "custom/launcher": {
             "format": " 󰣇  Apps ",
             "tooltip": False,
-            "on-click": "pkill rofi || rofi -show drun -theme ~/.config/rofi/theme.rasi",
+            "on-click": "pkill wofi || wofi --show drun &",
         },
         "custom/controlcenter": {
             "format": " ⚙ Control ",
@@ -221,6 +221,21 @@ def _shared_waybar_modules() -> dict:
             "format": " 󰏘 Themes ",
             "tooltip": False,
             "on-click": "bluefire-theme-hub &",
+        },
+        "custom/cleaner": {
+            "format": " 󰃢 Clean ",
+            "tooltip": False,
+            "on-click": "bluefire-clean &",
+        },
+        "custom/terminal": {
+            "format": " 󰆍 Term ",
+            "tooltip": False,
+            "on-click": "kitty &",
+        },
+        "custom/files": {
+            "format": " 󰉋 Files ",
+            "tooltip": False,
+            "on-click": "dolphin &",
         },
         "hyprland/workspaces": {
             "format": "{id}",
@@ -328,7 +343,15 @@ def _build_waybar_files(h: dict) -> tuple[str, str]:
             "margin-left": m_side,
             "margin-right": m_side,
             "spacing": 6,
-            "modules-left": ["custom/launcher", "hyprland/workspaces", "custom/controlcenter"],
+            "modules-left": [
+                "custom/launcher",
+                "hyprland/workspaces",
+                "custom/controlcenter",
+                "custom/themes",
+                "custom/cleaner",
+                "custom/terminal",
+                "custom/files",
+            ],
             "modules-center": ["hyprland/window"],
             "modules-right": ["tray", "pulseaudio", "network", "battery", "clock", "custom/notifications"],
             **shared,
@@ -358,6 +381,9 @@ window#waybar {{
 
 #custom-controlcenter,
 #custom-themes,
+#custom-cleaner,
+#custom-terminal,
+#custom-files,
 #pulseaudio,
 #network,
 #battery,
@@ -551,8 +577,16 @@ element-icon {{
 
     wp = _pick_wallpaper(rice)
     if wp is not None:
-        if shutil.which("awww"):
-            run_cmd(["awww", "img", str(wp), "--transition-type", "grow", "--transition-duration", "0.6"])
+        if shutil.which("swaybg"):
+            run_cmd(["pkill", "-x", "swaybg"])
+            subprocess.Popen(
+                ["swaybg", "-i", str(wp), "-m", "fill"],
+                start_new_session=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        elif shutil.which("awww"):
+            run_cmd(["awww", "img", str(wp), "--transition-type", "none"])
         elif shutil.which("hyprctl") and shutil.which("hyprpaper"):
             run_cmd(["hyprctl", "hyprpaper", "preload", str(wp)])
             run_cmd(["hyprctl", "hyprpaper", "wallpaper", f",{wp}"])

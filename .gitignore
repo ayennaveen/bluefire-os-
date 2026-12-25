@@ -4,3 +4,5 @@
 out/
 work/
 pkg-cache/
+__pycache__/
+*.pyc

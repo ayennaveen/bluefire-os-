@@ -388,8 +388,16 @@ for (var i = 0; i < allDesktops.length; i++) {{
                 self._apply_desktop_video(path)
             else:
                 if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
-                    if shutil.which("awww"):
-                        run_cmd(["awww", "img", str(path), "--transition-type", "grow", "--transition-duration", "0.6"])
+                    if shutil.which("swaybg"):
+                        run_cmd(["pkill", "-x", "swaybg"])
+                        subprocess.Popen(
+                            ["swaybg", "-i", str(path), "-m", "fill"],
+                            start_new_session=True,
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                        )
+                    elif shutil.which("awww"):
+                        run_cmd(["awww", "img", str(path), "--transition-type", "none"])
                     elif shutil.which("hyprctl") and shutil.which("hyprpaper"):
                         run_cmd(["hyprctl", "hyprpaper", "preload", str(path)])
                         run_cmd(["hyprctl", "hyprpaper", "wallpaper", f",{path}"])

@@ -6,11 +6,15 @@
   "margin-bottom": 0,
   "margin-left": 0,
   "margin-right": 0,
-  "spacing": 6,
+  "spacing": 4,
   "modules-left": [
     "custom/launcher",
     "hyprland/workspaces",
-    "custom/controlcenter"
+    "custom/controlcenter",
+    "custom/themes",
+    "custom/cleaner",
+    "custom/terminal",
+    "custom/files"
   ],
   "modules-center": [
     "hyprland/window"
@@ -26,12 +30,32 @@
   "custom/launcher": {
     "format": " 󰣇  Apps ",
     "tooltip": false,
-    "on-click": "pkill rofi || rofi -show drun -theme ~/.config/rofi/theme.rasi"
+    "on-click": "pkill wofi || wofi --show drun &"
   },
   "custom/controlcenter": {
-    "format": " ⚙ Control Center ",
-    "tooltip": false,
+    "format": " ⚙ Control ",
+    "tooltip-format": "Blue Fire Control Center",
     "on-click": "bluefire-control-center &"
+  },
+  "custom/themes": {
+    "format": " 󰏘 Themes ",
+    "tooltip-format": "Blue Fire Theme Hub",
+    "on-click": "bluefire-theme-hub &"
+  },
+  "custom/cleaner": {
+    "format": " 󰃢 Clean ",
+    "tooltip-format": "Blue Fire RAM & Cache Cleaner",
+    "on-click": "bluefire-clean &"
+  },
+  "custom/terminal": {
+    "format": " 󰆍 Term ",
+    "tooltip-format": "Kitty Terminal (Ctrl+C/V ready)",
+    "on-click": "kitty &"
+  },
+  "custom/files": {
+    "format": " 󰉋 Files ",
+    "tooltip-format": "Dolphin File Manager",
+    "on-click": "dolphin &"
   },
   "hyprland/workspaces": {
     "format": "{id}",
@@ -39,7 +63,7 @@
     "all-outputs": true
   },
   "hyprland/window": {
-    "max-length": 48
+    "max-length": 40
   },
   "tray": {
     "icon-size": 16,

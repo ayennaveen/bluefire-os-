@@ -48,12 +48,17 @@ while IFS= read -r pkg || [ -n "$pkg" ]; do
   fi
 done < archiso/packages.add
 
-# Disable releng units that conflict with NetworkManager or target VirtualBox guests
+# Disable/mask wait-online & conflicting units so live boot never stalls
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd-wait-online.service"
+rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager-wait-online.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/iwd.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/vboxservice.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service"
+rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/network-online.target.wants/NetworkManager-wait-online.service"
+mkdir -p "$PROFILE_DIR/airootfs/etc/systemd/system"
+ln -sf /dev/null "$PROFILE_DIR/airootfs/etc/systemd/system/NetworkManager-wait-online.service"
+ln -sf /dev/null "$PROFILE_DIR/airootfs/etc/systemd/system/systemd-networkd-wait-online.service"
 
 # Layer custom airootfs overlay
 cp -a archiso/airootfs/. "$PROFILE_DIR/airootfs/"
@@ -307,6 +312,8 @@ grep -qxF "hyprland" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "waybar" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "rofi" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "kitty" "$PROFILE_DIR/packages.x86_64"
+grep -qxF "swaybg" "$PROFILE_DIR/packages.x86_64"
+grep -qxF "wofi" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "awww" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "wl-clipboard" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "pacman-contrib" "$PROFILE_DIR/packages.x86_64"

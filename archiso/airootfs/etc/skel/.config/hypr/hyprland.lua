@@ -13,10 +13,12 @@ hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+hl.env("GDK_BACKEND", "wayland,x11")
 hl.env("QT_QPA_PLATFORMTHEME", "kde")
 hl.env("MOZ_ENABLE_WAYLAND", "1")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 
+-- Launch taskbar, wallpaper, notifications, and clipboard watcher immediately
 hl.exec_cmd("/usr/local/bin/bluefire-hypr-init")
 
 hl.config({
@@ -45,20 +47,25 @@ dofile(home .. "/.config/hypr/vm-fallback.lua")
 
 local mainMod = "SUPER"
 
+-- Terminals, Launcher, Files & Window Actions
+hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd("kitty"))
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("kitty"))
-hl.bind(mainMod .. " + Q", hl.dsp.window.close())
+hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("pkill wofi || wofi --show drun"))
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("pkill wofi || wofi --show drun"))
+hl.bind("ALT + Space", hl.dsp.exec_cmd("pkill wofi || wofi --show drun"))
+hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("dolphin"))
+hl.bind(mainMod .. " + C", hl.dsp.window.close())
+hl.bind(mainMod .. " + M", hl.dsp.exit())
+
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))
-hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("dolphin"))
 hl.bind(mainMod .. " + F", hl.dsp.exec_cmd("firefox"))
-hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("pkill rofi || rofi -show drun -theme ~/.config/rofi/theme.rasi"))
-hl.bind("ALT + Space", hl.dsp.exec_cmd("pkill rofi || rofi -show drun -theme ~/.config/rofi/theme.rasi"))
-hl.bind(mainMod .. " + V", hl.dsp.exec_cmd('cliphist list | rofi -dmenu -p "Clipboard" -theme ~/.config/rofi/theme.rasi | cliphist decode | wl-copy'))
+hl.bind(mainMod .. " + V", hl.dsp.exec_cmd("cliphist list | wofi --dmenu -p Clipboard | cliphist decode | wl-copy"))
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy && notify-send -a "Blue Fire OS" "Screenshot" "Area copied to clipboard"'))
 hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("plasma-systemmonitor || kitty -e top"))
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("hyprlock"))
-hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("bluefire-control-center"))
+hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("bluefire-control-center"))
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd("bluefire-theme-hub"))
 hl.bind(mainMod .. " + SHIFT + Escape", hl.dsp.exec_cmd("/usr/local/bin/bluefire-session-switch plasma"))
 
