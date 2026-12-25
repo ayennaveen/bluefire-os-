@@ -88,8 +88,8 @@ mkdir -p "`$BLUEFIRE_OUT_DIR"
 
 bash ./build-local.sh $fastFlag $offlineFlag --cache-dir /mnt/pkg-cache
 
-cp -f "`$BLUEFIRE_OUT_DIR"/bluefire-os-*.iso /mnt/iso-out/
-cp -f "`$BLUEFIRE_OUT_DIR"/bluefire-os-*.iso.sha256 /mnt/iso-out/
+mv -f "`$BLUEFIRE_OUT_DIR"/bluefire-os-*.iso /mnt/iso-out/
+mv -f "`$BLUEFIRE_OUT_DIR"/bluefire-os-*.iso.sha256 /mnt/iso-out/
 rm -rf "`$BLUEFIRE_OUT_DIR" "`$BLUEFIRE_PROFILE_DIR" "`$BLUEFIRE_WORK_DIR"
 ls -lh /mnt/iso-out/bluefire-os-*.iso*
 "@ -replace "`r`n", "`n"

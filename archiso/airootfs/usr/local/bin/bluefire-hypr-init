@@ -1,5 +1,32 @@
 #!/usr/bin/env bash
-set -euo pipefail
+# Launch Blue Fire Hyprland background services after the Wayland socket is live.
+
+LOG="/tmp/bluefire-hypr-init.log"
+exec >>"$LOG" 2>&1
+echo "=== bluefire-hypr-init $(date -Iseconds) ==="
+
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+
+# Hyprland spawns hl.exec_cmd during ConfigManager init before the Wayland socket
+# and IPC instance finish binding; wait until both are ready.
+for _ in $(seq 1 75); do
+    if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+        sock="$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -type s -name 'wayland-*' 2>/dev/null | LC_ALL=C sort | head -n 1 || true)"
+        [ -n "$sock" ] && export WAYLAND_DISPLAY="$(basename "$sock")"
+    fi
+    if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        his="$(find "$XDG_RUNTIME_DIR/hypr" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | LC_ALL=C sort | head -n 1 || true)"
+        [ -n "$his" ] && export HYPRLAND_INSTANCE_SIGNATURE="$(basename "$his")"
+    fi
+    if [ -n "${WAYLAND_DISPLAY:-}" ] && [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+        if ! command -v hyprctl >/dev/null 2>&1 || hyprctl monitors >/dev/null 2>&1; then
+            break
+        fi
+    fi
+    sleep 0.2
+done
+
+echo "Env: XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-} HYPRLAND_INSTANCE_SIGNATURE=${HYPRLAND_INSTANCE_SIGNATURE:-}"
 
 DEFAULT_WP="$(find /usr/share/wallpapers/BlueFire -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) | LC_ALL=C sort | head -n 1 || true)"
 
@@ -7,28 +34,28 @@ DEFAULT_WP="$(find /usr/share/wallpapers/BlueFire -maxdepth 1 -type f \( -iname 
 if [ -n "$DEFAULT_WP" ]; then
     if command -v swaybg >/dev/null 2>&1; then
         pkill -x swaybg >/dev/null 2>&1 || true
-        nohup swaybg -i "$DEFAULT_WP" -m fill >/dev/null 2>&1 &
+        nohup swaybg -i "$DEFAULT_WP" -m fill >>/tmp/bluefire-swaybg.log 2>&1 </dev/null &
     elif command -v awww-daemon >/dev/null 2>&1; then
-        pgrep -x awww-daemon >/dev/null 2>&1 || (nohup awww-daemon --format xrgb >/dev/null 2>&1 &)
+        pgrep -x awww-daemon >/dev/null 2>&1 || nohup awww-daemon --format xrgb >>/tmp/bluefire-swaybg.log 2>&1 </dev/null &
         sleep 0.3
-        awww img "$DEFAULT_WP" --transition-type none >/dev/null 2>&1 || true
+        awww img "$DEFAULT_WP" --transition-type none || true
     fi
 fi
 
 # Start taskbar (waybar), notifications (swaync), clipboard store, and polkit agent
 if command -v waybar >/dev/null 2>&1; then
     pkill -x waybar >/dev/null 2>&1 || true
-    nohup waybar >/dev/null 2>&1 &
+    nohup waybar >>/tmp/bluefire-waybar.log 2>&1 </dev/null &
 fi
 if command -v swaync >/dev/null 2>&1; then
-    pgrep -x swaync >/dev/null 2>&1 || (nohup swaync >/dev/null 2>&1 &)
+    pgrep -x swaync >/dev/null 2>&1 || nohup swaync >>/tmp/bluefire-swaync.log 2>&1 </dev/null &
 fi
 if command -v cliphist >/dev/null 2>&1 && command -v wl-paste >/dev/null 2>&1; then
-    pgrep -f "wl-paste.*cliphist" >/dev/null 2>&1 || (
-        nohup wl-paste --type text --watch cliphist store >/dev/null 2>&1 &
-        nohup wl-paste --type image --watch cliphist store >/dev/null 2>&1 &
-    )
+    if ! pgrep -f "wl-paste.*cliphist" >/dev/null 2>&1; then
+        nohup wl-paste --type text --watch cliphist store >/dev/null 2>&1 </dev/null &
+        nohup wl-paste --type image --watch cliphist store >/dev/null 2>&1 </dev/null &
+    fi
 fi
 if [ -x /usr/lib/polkit-kde-authentication-agent-1 ]; then
-    pgrep -f polkit-kde-authentication-agent-1 >/dev/null 2>&1 || (nohup /usr/lib/polkit-kde-authentication-agent-1 >/dev/null 2>&1 &)
+    pgrep -f polkit-kde-authentication-agent-1 >/dev/null 2>&1 || nohup /usr/lib/polkit-kde-authentication-agent-1 >/dev/null 2>&1 </dev/null &
 fi
