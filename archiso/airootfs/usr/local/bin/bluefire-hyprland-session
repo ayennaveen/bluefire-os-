@@ -58,9 +58,6 @@ hl.config({
     animations = {
         enabled = false,
     },
-    misc = {
-        vfr = true,
-    },
 })
 EOF
         echo "Enabled lightweight VM fallbacks (no blur/shadows/animations) for: $VIRT_TYPE" >> "$LOG_FILE"
@@ -77,11 +74,11 @@ EOF
         ;;
 esac
 
-if command -v Hyprland >/dev/null 2>&1; then
+if command -v start-hyprland >/dev/null 2>&1; then
+    exec start-hyprland >>"$LOG_FILE" 2>&1
+elif command -v Hyprland >/dev/null 2>&1; then
     exec Hyprland -c "$HOME/.config/hypr/hyprland.lua" >>"$LOG_FILE" 2>&1
-elif command -v start-hyprland >/dev/null 2>&1; then
-    exec start-hyprland -- --config "$HOME/.config/hypr/hyprland.lua" >>"$LOG_FILE" 2>&1
 else
-    echo "Error: neither Hyprland nor start-hyprland found in PATH" >>"$LOG_FILE"
+    echo "Error: neither start-hyprland nor Hyprland found in PATH" >>"$LOG_FILE"
     exit 1
 fi
