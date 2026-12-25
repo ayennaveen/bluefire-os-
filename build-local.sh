@@ -234,7 +234,7 @@ fi
 
 echo ""
 echo "===================================================================="
-echo " Blue Fire OS v0.4.2 Local Build Complete!"
+echo " Blue Fire OS v0.5 Local Build Complete!"
 echo " ISO:    $OUT_DIR/$ISO_BASENAME"
 echo " SHA256: $(cat "$OUT_DIR/${ISO_BASENAME}.sha256")"
 echo " Cache:  $PKG_CACHE"

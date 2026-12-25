@@ -35,7 +35,7 @@ DEFAULT_ICON_THEME = "Tela-circle-blue-dark"
 OPACITY_RULE_GROUP = "bluefire-glass-opacity"
 
 BACKUP_FILES = (
-    "hypr/theme.conf",
+    "hypr/theme.lua",
     "waybar/config.jsonc",
     "waybar/style.css",
     "kitty/theme.conf",
@@ -386,8 +386,23 @@ window#waybar {{
     return json.dumps(bars_cfg, indent=2) + "\n", css
 
 
+def _parse_border_lua(border_str: str) -> str:
+    """Convert 'rgba(...) rgba(...) 45deg' into Hyprland 0.57 Lua table syntax."""
+    tokens = [t.strip() for t in border_str.split() if t.strip()]
+    colors: list[str] = []
+    angle = 45
+    for tok in tokens:
+        if tok.endswith("deg") and tok[:-3].lstrip("-").isdigit():
+            angle = int(tok[:-3])
+        else:
+            colors.append(f'"{tok}"')
+    if not colors:
+        colors = ['"rgba(007AFFee)"']
+    return f'{{ colors = {{{", ".join(colors)}}}, angle = {angle} }}'
+
+
 def apply_hyprland_rice(rice: dict) -> list[str]:
-    """Render Hyprland, Waybar, Kitty, and Rofi configs and reload live in <1s."""
+    """Render Hyprland Lua theme, Waybar, Kitty, and Rofi configs and reload live in <1s."""
     notes: list[str] = []
     cfg = pathlib.Path.home() / ".config"
     h = rice.get("hypr", {})
@@ -400,48 +415,54 @@ def apply_hyprland_rice(rice: dict) -> list[str]:
     for d in (hypr_dir, waybar_dir, kitty_dir, rofi_dir):
         d.mkdir(parents=True, exist_ok=True)
 
-    # 1. Hyprland theme.conf (gaps, rounding, borders, blur, animations)
+    # 1. Hyprland theme.lua (gaps, rounding, borders, blur, animations)
     blur_size = int(h.get("blur_size", 6))
     blur_passes = int(h.get("blur_passes", 2))
-    bezier = h.get("bezier", "0.25, 1, 0.5, 1")
-    hypr_theme = f"""# Managed live by Blue Fire Theme Hub ({rice.get('id', 'custom')})
-general {{
-    gaps_in = {int(h.get('gaps_in', 5))}
-    gaps_out = {int(h.get('gaps_out', 10))}
-    border_size = {int(h.get('border_size', 2))}
-    col.active_border = {h.get('active_border', 'rgba(007AFFee) rgba(38bdf8ee) 45deg')}
-    col.inactive_border = {h.get('inactive_border', 'rgba(334155aa)')}
-    layout = dwindle
-}}
+    bezier_vals = [float(x.strip()) for x in str(h.get("bezier", "0.25, 1, 0.5, 1")).split(",")]
+    if len(bezier_vals) != 4:
+        bezier_vals = [0.25, 1.0, 0.5, 1.0]
+    active_border_lua = _parse_border_lua(str(h.get("active_border", "rgba(007AFFee) rgba(38bdf8ee) 45deg")))
+    inactive_border = str(h.get("inactive_border", "rgba(334155aa)"))
+    hypr_theme = f"""-- Managed live by Blue Fire Theme Hub ({rice.get('id', 'custom')})
+hl.config({{
+    general = {{
+        gaps_in = {int(h.get('gaps_in', 5))},
+        gaps_out = {int(h.get('gaps_out', 10))},
+        border_size = {int(h.get('border_size', 2))},
+        col = {{
+            active_border = {active_border_lua},
+            inactive_border = "{inactive_border}",
+        }},
+        layout = "dwindle",
+    }},
+    decoration = {{
+        rounding = {int(h.get('rounding', 12))},
+        active_opacity = {float(h.get('active_opacity', 0.96))},
+        inactive_opacity = {float(h.get('inactive_opacity', 0.90))},
+        blur = {{
+            enabled = {str(blur_passes > 0).lower()},
+            size = {blur_size},
+            passes = {blur_passes},
+            new_optimizations = true,
+        }},
+        shadow = {{
+            enabled = true,
+            range = 16,
+            render_power = 3,
+            color = "rgba(00000066)",
+        }},
+    }},
+    animations = {{
+        enabled = true,
+    }},
+}})
 
-decoration {{
-    rounding = {int(h.get('rounding', 12))}
-    active_opacity = {float(h.get('active_opacity', 0.96))}
-    inactive_opacity = {float(h.get('inactive_opacity', 0.90))}
-    blur {{
-        enabled = {str(blur_passes > 0).lower()}
-        size = {blur_size}
-        passes = {blur_passes}
-        new_optimizations = true
-    }}
-    shadow {{
-        enabled = true
-        range = 16
-        render_power = 3
-        color = rgba(00000066)
-    }}
-}}
-
-animations {{
-    enabled = true
-    bezier = bfcurve, {bezier}
-    animation = windows, 1, 5, bfcurve, popin 85%
-    animation = border, 1, 6, default
-    animation = fade, 1, 5, default
-    animation = workspaces, 1, 5, bfcurve, slide
-}}
+hl.curve("bfcurve", {{ type = "bezier", points = {{ {{{bezier_vals[0]}, {bezier_vals[1]}}}, {{{bezier_vals[2]}, {bezier_vals[3]}}} }} }})
+hl.animation({{ leaf = "global", enabled = true, speed = 5, bezier = "bfcurve" }})
+hl.animation({{ leaf = "windows", enabled = true, speed = 5, bezier = "bfcurve", style = "popin 85%" }})
+hl.animation({{ leaf = "workspaces", enabled = true, speed = 5, bezier = "bfcurve", style = "slide" }})
 """
-    (hypr_dir / "theme.conf").write_text(hypr_theme, encoding="utf-8")
+    (hypr_dir / "theme.lua").write_text(hypr_theme, encoding="utf-8")
 
     # 2. Waybar config & CSS
     wb_json, wb_css = _build_waybar_files(h)
