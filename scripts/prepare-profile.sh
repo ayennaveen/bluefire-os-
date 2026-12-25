@@ -48,7 +48,7 @@ while IFS= read -r pkg || [ -n "$pkg" ]; do
   fi
 done < archiso/packages.add
 
-# Disable/mask wait-online & conflicting units so live boot never stalls
+# Disable/mask wait-online, tty1 auto-getty race, & conflicting units
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd-wait-online.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager-wait-online.service"
@@ -56,6 +56,7 @@ rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/iwd.serv
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/vboxservice.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/network-online.target.wants/NetworkManager-wait-online.service"
+rm -rf "$PROFILE_DIR/airootfs/etc/systemd/system/getty@tty1.service.d"
 mkdir -p "$PROFILE_DIR/airootfs/etc/systemd/system"
 ln -sf /dev/null "$PROFILE_DIR/airootfs/etc/systemd/system/NetworkManager-wait-online.service"
 ln -sf /dev/null "$PROFILE_DIR/airootfs/etc/systemd/system/systemd-networkd-wait-online.service"
@@ -243,8 +244,9 @@ rm -rf "$RICES_TMP"
 # Ensure executable permissions on Blue Fire OS scripts and GUI apps
 chmod 755 "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-"*
 
-# Ensure systemd unit symlinks are valid POSIX symlinks
+# Ensure systemd graphical target & unit symlinks are valid POSIX symlinks
 mkdir -p "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants"
+ln -sf /usr/lib/systemd/system/graphical.target "$PROFILE_DIR/airootfs/etc/systemd/system/default.target"
 ln -sf /usr/lib/systemd/system/sddm.service "$PROFILE_DIR/airootfs/etc/systemd/system/display-manager.service"
 ln -sf /usr/lib/systemd/system/NetworkManager.service "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 ln -sf /usr/lib/systemd/system/bluetooth.service "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/bluetooth.service"
@@ -253,20 +255,22 @@ ln -sf /usr/lib/systemd/system/cups.service "$PROFILE_DIR/airootfs/etc/systemd/s
 ln -sf /usr/lib/systemd/system/power-profiles-daemon.service "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/power-profiles-daemon.service"
 ln -sf /usr/lib/systemd/system/earlyoom.service "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/earlyoom.service"
 
-# Configure ISO metadata, zstd compression, and file permissions in profiledef.sh
-ZSTD_LEVEL=15
+# Configure ISO metadata, SquashFS compression (lz4 for --fast, zstd for release), and file permissions
+COMP_MODE="zstd -15"
+IMAGE_TOOL_OPTS="('-comp' 'zstd' '-Xcompression-level' '15')"
 if [ "$FAST" = "1" ]; then
-  ZSTD_LEVEL=1
+  COMP_MODE="lz4"
+  IMAGE_TOOL_OPTS="('-comp' 'lz4')"
 fi
 sed -i 's/^iso_name=.*/iso_name="bluefire-os"/' "$PROFILE_DIR/profiledef.sh"
 sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' "$PROFILE_DIR/profiledef.sh"
 sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' "$PROFILE_DIR/profiledef.sh"
 sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.5 Live Desktop"/' "$PROFILE_DIR/profiledef.sh"
-sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=('-comp' 'zstd' '-Xcompression-level' '${ZSTD_LEVEL}')|" "$PROFILE_DIR/profiledef.sh"
+sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=${IMAGE_TOOL_OPTS}|" "$PROFILE_DIR/profiledef.sh"
 sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-theme-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-hypr-init"]="0:0:755"\n  ["/usr/local/bin/bluefire-hyprland-session"]="0:0:755"\n  ["/usr/local/bin/bluefire-session-switch"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
 
 # Pre-build validation checks
-echo "=== Pre-build validation (zstd level: $ZSTD_LEVEL) ==="
+echo "=== Pre-build validation (compression: $COMP_MODE) ==="
 grep -qxF "[multilib]" "$PROFILE_DIR/pacman.conf"
 dups="$(grep -vE '^\s*(#|$)' "$PROFILE_DIR/packages.x86_64" | sort | uniq -d || true)"
 if [ -n "$dups" ]; then
@@ -320,8 +324,11 @@ grep -qxF "pacman-contrib" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "sddm-kcm" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "qt6-5compat" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "qt6-virtualkeyboard" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "Session=bluefire-hyprland.desktop" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/autologin.conf"
-grep -qxF "Current=elarun" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/theme.conf"
+grep -qF "Session=bluefire-hyprland.desktop" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/autologin.conf"
+grep -qxF "Current=" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/theme.conf"
+test -L "$PROFILE_DIR/airootfs/etc/systemd/system/default.target"
+test -L "$PROFILE_DIR/airootfs/etc/systemd/system/display-manager.service"
+test -f "$PROFILE_DIR/airootfs/etc/tmpfiles.d/bluefire-home.conf"
 test -f "$PROFILE_DIR/airootfs/usr/share/wayland-sessions/bluefire-hyprland.desktop"
 test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-hyprland-session"
 grep -qF "map ctrl+c" "$PROFILE_DIR/airootfs/etc/skel/.config/kitty/kitty.conf"

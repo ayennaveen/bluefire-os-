@@ -16,8 +16,8 @@ Build Blue Fire OS v0.4.2 ISO locally on Linux Mint (via Docker) or Arch Linux
 using a persistent package & repository cache so packages only download once.
 
 Options:
-  --fast             Use zstd -Xcompression-level 1 for rapid test rebuilds
-                     (default: level 15 for release-grade ISO compression)
+  --fast             Use lz4 SquashFS compression for rapid test rebuilds
+                     (default: zstd -15 for release-grade ISO compression)
   --offline          Build completely offline using cached packages and repos
   --cache-dir <dir>  Override cache directory (default: ./pkg-cache or $BLUEFIRE_PKG_CACHE)
   -h, --help         Show this help message
