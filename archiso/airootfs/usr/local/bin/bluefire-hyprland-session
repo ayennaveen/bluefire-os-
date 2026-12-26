@@ -19,6 +19,9 @@ fi
 if [ ! -f "$HOME/.config/hypr/theme.lua" ] && [ -f /etc/skel/.config/hypr/theme.lua ]; then
     cp -f /etc/skel/.config/hypr/theme.lua "$HOME/.config/hypr/theme.lua"
 fi
+if [ ! -f "$HOME/.config/hypr/plugins.lua" ] && [ -f /etc/skel/.config/hypr/plugins.lua ]; then
+    cp -f /etc/skel/.config/hypr/plugins.lua "$HOME/.config/hypr/plugins.lua"
+fi
 
 {
     echo "=== Blue Fire Hyprland Session $(date -Is) ==="
@@ -62,10 +65,7 @@ hl.config({
     },
 })
 EOF
-        cat > "$HOME/.config/hypr/plugins.lua" <<'EOF'
--- VM software mode: optional compositor plugins skipped for stability
-EOF
-        echo "Enabled lightweight VM fallbacks (no blur/shadows/animations/plugins) for: $VIRT_TYPE" >> "$LOG_FILE"
+        echo "Enabled lightweight VM fallbacks (no blur/shadows/animations) for: $VIRT_TYPE" >> "$LOG_FILE"
         ;;
     *)
         if grep -qi "0x10de" /sys/bus/pci/devices/*/vendor 2>/dev/null && [ -d /sys/module/nvidia ]; then
@@ -81,45 +81,6 @@ hl.config({
         no_hardware_cursors = 2,
     },
 })
-EOF
-        cat > "$HOME/.config/hypr/plugins.lua" <<'EOF'
--- Load Windows-style Minimize/Maximize/Close titlebars when hyprbars matches this compositor build
-local hyprbars_so = "/usr/lib/hyprland/libhyprbars.so"
-local f = io.open(hyprbars_so, "r")
-if f then
-    f:close()
-    local ok = pcall(function()
-        hl.plugin.load(hyprbars_so)
-        hl.config({
-            plugin = {
-                hyprbars = {
-                    bar_height = 26,
-                    bar_text_size = 11,
-                    bar_padding = 8,
-                    bar_button_padding = 6,
-                    bar_part_of_window = true,
-                    bar_precedence_over_border = true,
-                    bar_color = "rgb(1e293b)",
-                    ["col.text"] = "rgb(f8fafc)",
-                    inactive_button_color = "rgba(64748baa)",
-                    on_double_click = "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'",
-                },
-            },
-        })
-        if hl.plugin and hl.plugin.hyprbars and hl.plugin.hyprbars.add_button then
-            hl.plugin.hyprbars.add_button("rgb(ff5f56)", 14, "×", "hyprctl dispatch 'hl.dsp.window.close()'", "rgb(ffffff)")
-            hl.plugin.hyprbars.add_button("rgb(ffbd2e)", 14, "□", "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'", "rgb(0f172a)")
-            hl.plugin.hyprbars.add_button("rgb(27c93f)", 14, "–", "hyprctl dispatch 'hl.dsp.window.move({ workspace = \"special:minimized\", follow = false })'", "rgb(0f172a)")
-        end
-    end)
-    if ok then
-        hl.window_rule({
-            name = "BlueFireNoBarOverlay",
-            match = { class = "^(wofi|rofi|waybar)$" },
-            ["hyprbars:no_bar"] = true,
-        })
-    end
-end
 EOF
         ;;
 esac

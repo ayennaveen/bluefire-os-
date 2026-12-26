@@ -36,7 +36,7 @@ sleep 0.5
 if [ -n "${XDG_SESSION_ID:-}" ] && command -v loginctl >/dev/null 2>&1; then
     loginctl terminate-session "$XDG_SESSION_ID"
 elif [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
-    hyprctl dispatch exit
+    hyprctl dispatch 'hl.dsp.exit()'
 elif command -v qdbus6 >/dev/null 2>&1; then
     qdbus6 org.kde.Shutdown /Shutdown logout >/dev/null 2>&1 || true
 fi

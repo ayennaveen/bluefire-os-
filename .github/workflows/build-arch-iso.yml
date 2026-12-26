@@ -20,7 +20,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install archiso, git, and python
         run: |
@@ -43,36 +43,56 @@ jobs:
           rm -rf out
           bash scripts/prepare-profile.sh
 
-      - name: Build matching hyprbars plugin (best-effort)
+      - name: Build pinned hyprbars plugin for installed Hyprland
         run: |
-          set +e
-          pacman -S --noconfirm --needed cmake pkgconf gcc make hyprland
-          HYPR_VER="$(hyprland --version | awk '/Hyprland/{print $2; exit}' | sed 's/^v//')"
-          echo "Container Hyprland version: ${HYPR_VER:-unknown}"
+          set -euo pipefail
+          pacman -S --noconfirm --needed cmake pkgconf gcc make hyprland python
+          HYPR_VER_OUT="$(hyprland --version)"
+          echo "$HYPR_VER_OUT"
+          HYPR_COMMIT="$(printf '%s\n' "$HYPR_VER_OUT" | grep -oE '[0-9a-f]{40}' | head -n 1 || true)"
+          echo "Detected Hyprland commit: ${HYPR_COMMIT:-unknown}"
+
           rm -rf /tmp/hyprland-plugins
-          if git clone --depth 1 --branch "v${HYPR_VER}" https://github.com/hyprwm/hyprland-plugins.git /tmp/hyprland-plugins 2>/dev/null \
-             || git clone --depth 1 https://github.com/hyprwm/hyprland-plugins.git /tmp/hyprland-plugins; then
-            cmake -S /tmp/hyprland-plugins/hyprbars -B /tmp/hyprland-plugins/hyprbars/build -DCMAKE_BUILD_TYPE=Release
-            if cmake --build /tmp/hyprland-plugins/hyprbars/build -j"$(nproc)"; then
-              SO_PATH="$(find /tmp/hyprland-plugins/hyprbars/build -name '*hyprbars*.so' -print -quit)"
-              if [ -n "$SO_PATH" ]; then
-                mkdir -p /tmp/bluefire-profile/airootfs/usr/lib/hyprland
-                cp -f "$SO_PATH" /tmp/bluefire-profile/airootfs/usr/lib/hyprland/libhyprbars.so
-                chmod 755 /tmp/bluefire-profile/airootfs/usr/lib/hyprland/libhyprbars.so
-                echo "Installed /usr/lib/hyprland/libhyprbars.so"
-              fi
-            else
-              echo "::warning::hyprbars CMake build failed for Hyprland ${HYPR_VER}; continuing with Waybar window controls"
-            fi
-          fi
+          git init /tmp/hyprland-plugins
+          git -C /tmp/hyprland-plugins remote add origin https://github.com/hyprwm/hyprland-plugins.git
+          git -C /tmp/hyprland-plugins fetch --depth 1 origin main
+          git -C /tmp/hyprland-plugins checkout -f FETCH_HEAD
+
+          PLUGIN_PIN="$(HYPR_COMMIT="$HYPR_COMMIT" python3 - <<'PY'
+          import os, pathlib, re
+          toml = pathlib.Path('/tmp/hyprland-plugins/hyprpm.toml').read_text(encoding='utf-8')
+          hc = os.environ.get('HYPR_COMMIT', '').strip()
+          pins = re.findall(r'\["([0-9a-f]{40})",\s*"([0-9a-f]{40})"\]', toml)
+          pin_map = dict(pins)
+          if hc and hc in pin_map:
+              print(pin_map[hc])
+          else:
+              # Fallback pin for Hyprland 0.57.0 - 0.57.2
+              print('2e03a09a92ba8b0adcd2840a69d84ffc2174b886')
+          PY
+          )"
+          echo "Using hyprland-plugins commit pin: $PLUGIN_PIN"
+          git -C /tmp/hyprland-plugins fetch --depth 1 origin "$PLUGIN_PIN"
+          git -C /tmp/hyprland-plugins checkout -f "$PLUGIN_PIN"
+
+          cmake -S /tmp/hyprland-plugins/hyprbars -B /tmp/hyprland-plugins/hyprbars/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/hyprland-plugins/hyprbars/build -j"$(nproc)"
+          SO_PATH="$(find /tmp/hyprland-plugins/hyprbars/build -maxdepth 2 -name '*hyprbars*.so' -print -quit)"
+          test -n "$SO_PATH" && test -s "$SO_PATH"
+          mkdir -p /tmp/bluefire-profile/airootfs/usr/lib/hyprland
+          cp -f "$SO_PATH" /tmp/bluefire-profile/airootfs/usr/lib/hyprland/libhyprbars.so
+          chmod 755 /tmp/bluefire-profile/airootfs/usr/lib/hyprland/libhyprbars.so
+          ls -lh /tmp/bluefire-profile/airootfs/usr/lib/hyprland/libhyprbars.so
           rm -rf /tmp/hyprland-plugins
-          exit 0
 
       - name: Build ISO with mkarchiso
         run: |
           set -euo pipefail
           mkdir -p out /tmp/build-logs
           mkarchiso -v -w /tmp/work -o out /tmp/bluefire-profile 2>&1 | tee /tmp/build-logs/mkarchiso.log
+          test -s /tmp/work/x86_64/airootfs/usr/lib/hyprland/libhyprbars.so
+          test -f /tmp/work/x86_64/airootfs/usr/share/wayland-sessions/bluefire-hyprland.desktop
+          test -f /tmp/work/x86_64/airootfs/usr/share/wayland-sessions/plasma.desktop
           test -f /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
           grep -qF 'Exec=wine start /unix %f' /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
           test -f /tmp/work/x86_64/airootfs/usr/share/icons/Tela-circle-blue-dark/index.theme
@@ -116,7 +136,7 @@ jobs:
 
       - name: Upload failure logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: build-failure-logs
           path: /tmp/build-logs/
@@ -124,7 +144,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload Blue Fire OS ISO artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: bluefire-os-iso
           path: |
