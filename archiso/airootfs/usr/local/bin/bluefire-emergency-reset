@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Emergency compositor reset: exits Hyprland cleanly or force-recovers back to SDDM.
+
+set +e
+if command -v hyprctl >/dev/null 2>&1; then
+    timeout 2 hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1 || true
+    sleep 0.6
+fi
+
+if pgrep -u "$(id -u)" -x Hyprland >/dev/null 2>&1; then
+    pkill -TERM -u "$(id -u)" -x Hyprland >/dev/null 2>&1 || true
+    sleep 0.6
+    pkill -KILL -u "$(id -u)" -x Hyprland >/dev/null 2>&1 || true
+    pkill -KILL -u "$(id -u)" -x start-hyprland >/dev/null 2>&1 || true
+fi
+
+if [ -n "${XDG_SESSION_ID:-}" ] && command -v loginctl >/dev/null 2>&1; then
+    loginctl terminate-session "$XDG_SESSION_ID" >/dev/null 2>&1 || true
+fi

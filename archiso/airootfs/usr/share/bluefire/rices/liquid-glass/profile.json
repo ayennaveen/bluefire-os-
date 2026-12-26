@@ -13,7 +13,7 @@
   "aurorae": "Nordic",
   "accent": "#38bdf8",
   "wallpaper_mode": "image",
-  "wallpaper_image": "/usr/share/wallpapers/BlueFire/Boxes.png",
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/nix.png",
   "reference_repo": "sudarshanmg/liquid-glass",
   "hypr": {
     "gaps_in": 8,
@@ -23,7 +23,7 @@
     "active_border": "rgba(38bdf8ee) rgba(818cf8ee) 45deg",
     "inactive_border": "rgba(56bdf844)",
     "active_opacity": 0.88,
-    "inactive_opacity": 0.80,
+    "inactive_opacity": 0.8,
     "blur_size": 12,
     "blur_passes": 4,
     "bezier": "0.25, 1.25, 0.5, 1.0",
@@ -39,5 +39,7 @@
     "kitty_bg": "#0f172a",
     "kitty_fg": "#f0f9ff",
     "kitty_opacity": 0.84
-  }
+  },
+  "gtk_theme": "Breeze-Dark",
+  "color_scheme_mode": "prefer-dark"
 }

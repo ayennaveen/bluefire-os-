@@ -38,6 +38,8 @@
     "bar_accent": "#007AFF",
     "kitty_bg": "#0f172a",
     "kitty_fg": "#e2e8f0",
-    "kitty_opacity": 0.90
-  }
+    "kitty_opacity": 0.9
+  },
+  "gtk_theme": "Breeze-Dark",
+  "color_scheme_mode": "prefer-dark"
 }

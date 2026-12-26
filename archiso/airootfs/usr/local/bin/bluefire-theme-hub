@@ -8,9 +8,11 @@ import json
 import os
 import pathlib
 import random
+import re
 import shutil
 import subprocess
 import sys
+import time
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
@@ -36,10 +38,15 @@ OPACITY_RULE_GROUP = "bluefire-glass-opacity"
 
 BACKUP_FILES = (
     "hypr/theme.lua",
+    "hypr/hyprlock.conf",
     "waybar/config.jsonc",
     "waybar/style.css",
     "kitty/theme.conf",
     "rofi/theme.rasi",
+    "wofi/style.css",
+    "swaync/style.css",
+    "gtk-3.0/settings.ini",
+    "gtk-4.0/settings.ini",
     "plasma-org.kde.plasma.desktop-appletsrc",
     "kdeglobals",
     "plasmarc",
@@ -237,6 +244,26 @@ def _shared_waybar_modules() -> dict:
             "tooltip": False,
             "on-click": "dolphin &",
         },
+        "custom/minimized": {
+            "format": " 🗗 ",
+            "tooltip-format": "Restore / Toggle Minimized Windows",
+            "on-click": "hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"minimized\")'",
+        },
+        "custom/winmin": {
+            "format": " – ",
+            "tooltip-format": "Minimize Active Window",
+            "on-click": "hyprctl dispatch 'hl.dsp.window.move({ workspace = \"special:minimized\", follow = false })'",
+        },
+        "custom/winmax": {
+            "format": " □ ",
+            "tooltip-format": "Maximize / Restore Active Window",
+            "on-click": "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'",
+        },
+        "custom/winclose": {
+            "format": " × ",
+            "tooltip-format": "Close Active Window (Alt+F4)",
+            "on-click": "hyprctl dispatch 'hl.dsp.window.close()'",
+        },
         "hyprland/workspaces": {
             "format": "{id}",
             "on-click": "activate",
@@ -296,9 +323,9 @@ def _build_waybar_files(h: dict) -> tuple[str, str]:
             "margin-left": m_side,
             "margin-right": m_side,
             "spacing": 6,
-            "modules-left": ["custom/launcher", "hyprland/window"],
+            "modules-left": ["custom/launcher", "hyprland/window", "custom/minimized"],
             "modules-center": ["clock"],
-            "modules-right": ["tray", "pulseaudio", "network", "battery", "custom/notifications"],
+            "modules-right": ["custom/winmin", "custom/winmax", "custom/winclose", "tray", "pulseaudio", "network", "battery", "custom/notifications"],
             **shared,
         }
         dock = {
@@ -310,7 +337,7 @@ def _build_waybar_files(h: dict) -> tuple[str, str]:
             "margin-left": 240,
             "margin-right": 240,
             "spacing": 8,
-            "modules-left": ["custom/launcher"],
+            "modules-left": ["custom/launcher", "custom/files", "custom/terminal"],
             "modules-center": ["hyprland/workspaces"],
             "modules-right": ["custom/controlcenter", "custom/themes"],
             **shared,
@@ -327,9 +354,9 @@ def _build_waybar_files(h: dict) -> tuple[str, str]:
             "margin-left": m_side,
             "margin-right": m_side,
             "spacing": 6,
-            "modules-left": ["custom/launcher", "hyprland/workspaces"],
+            "modules-left": ["custom/launcher", "hyprland/workspaces", "custom/minimized"],
             "modules-center": ["clock"],
-            "modules-right": ["custom/controlcenter", "pulseaudio", "network", "custom/notifications"],
+            "modules-right": ["custom/winmin", "custom/winmax", "custom/winclose", "custom/controlcenter", "pulseaudio", "network", "custom/notifications"],
             **shared,
         }
     else:
@@ -342,7 +369,7 @@ def _build_waybar_files(h: dict) -> tuple[str, str]:
             "margin-bottom": m_bot if actual_pos == "bottom" else 0,
             "margin-left": m_side,
             "margin-right": m_side,
-            "spacing": 6,
+            "spacing": 4,
             "modules-left": [
                 "custom/launcher",
                 "hyprland/workspaces",
@@ -351,9 +378,10 @@ def _build_waybar_files(h: dict) -> tuple[str, str]:
                 "custom/cleaner",
                 "custom/terminal",
                 "custom/files",
+                "custom/minimized",
             ],
             "modules-center": ["hyprland/window"],
-            "modules-right": ["tray", "pulseaudio", "network", "battery", "clock", "custom/notifications"],
+            "modules-right": ["custom/winmin", "custom/winmax", "custom/winclose", "tray", "pulseaudio", "network", "battery", "clock", "custom/notifications"],
             **shared,
         }
 
@@ -367,7 +395,7 @@ window#waybar {{
     background: {bg};
     color: {fg};
     border-radius: {radius}px;
-    border: 1px solid {accent}55;
+    border: 1px solid {accent}88;
 }}
 
 #custom-launcher {{
@@ -384,6 +412,10 @@ window#waybar {{
 #custom-cleaner,
 #custom-terminal,
 #custom-files,
+#custom-minimized,
+#custom-winmin,
+#custom-winmax,
+#custom-winclose,
 #pulseaudio,
 #network,
 #battery,
@@ -391,11 +423,21 @@ window#waybar {{
 #tray,
 #custom-notifications,
 #workspaces button {{
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.09);
     color: {fg};
     border-radius: {max(6, radius - 2)}px;
-    margin: 4px 3px;
-    padding: 0 8px;
+    margin: 4px 2px;
+    padding: 0 7px;
+}}
+
+#custom-winclose {{
+    background: rgba(239, 68, 68, 0.80);
+    color: #ffffff;
+    font-weight: 700;
+}}
+
+#custom-winclose:hover {{
+    background: #ef4444;
 }}
 
 #workspaces button.active {{
@@ -569,16 +611,66 @@ element-icon {{
 """
     (rofi_dir / "theme.rasi").write_text(rofi_rasi, encoding="utf-8")
 
-    # 5. Reload Hyprland + Waybar + Wallpaper live
+    # 4b. Wofi launcher & SwayNC notification center styling
+    wofi_dir = cfg / "wofi"
+    swaync_dir = cfg / "swaync"
+    wofi_dir.mkdir(parents=True, exist_ok=True)
+    swaync_dir.mkdir(parents=True, exist_ok=True)
+    (wofi_dir / "style.css").write_text(
+        f"""window {{
+    margin: 0px;
+    border: 2px solid {accent};
+    border-radius: {r_rad}px;
+    background-color: {r_bg};
+}}
+#input {{
+    margin: 10px;
+    border: 1px solid {accent}88;
+    border-radius: {max(6, r_rad - 4)}px;
+    color: {r_fg};
+    background-color: rgba(30, 41, 59, 0.85);
+    padding: 8px 12px;
+}}
+#outer-box {{ margin: 6px; }}
+#entry {{ padding: 6px 10px; border-radius: {max(6, r_rad - 4)}px; color: {r_fg}; }}
+#entry:selected {{ background-color: {accent}; color: #ffffff; }}
+""",
+        encoding="utf-8",
+    )
+    (swaync_dir / "style.css").write_text(
+        f"""* {{ font-family: "Noto Sans", sans-serif; color: {r_fg}; }}
+.control-center {{
+    background: {r_bg};
+    border: 2px solid {accent};
+    border-radius: {r_rad}px;
+}}
+.notification {{
+    background: rgba(30, 41, 59, 0.90);
+    border: 1px solid {accent}88;
+    border-radius: {max(8, r_rad - 2)}px;
+}}
+""",
+        encoding="utf-8",
+    )
+    run_cmd(["swaync-client", "-rs"])
+
+    # 5. Reload Hyprland + Waybar + Wallpaper + Hyprlock live
     run_cmd(["hyprctl", "reload"])
     run_cmd(["pkill", "-x", "waybar"])
+    time.sleep(0.2)
     if shutil.which("waybar"):
         subprocess.Popen(["waybar"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     wp = _pick_wallpaper(rice)
     if wp is not None:
+        state_dir = cfg / "bluefire"
+        state_dir.mkdir(parents=True, exist_ok=True)
+        (state_dir / "active-wallpaper").write_text(str(wp) + "\n", encoding="utf-8")
+        (state_dir / "active-theme").write_text(str(rice.get("id", "bluefire-default")) + "\n", encoding="utf-8")
+
         if shutil.which("swaybg"):
             run_cmd(["pkill", "-x", "swaybg"])
+            time.sleep(0.15)
             subprocess.Popen(
                 ["swaybg", "-i", str(wp), "-m", "fill"],
                 start_new_session=True,
@@ -590,6 +682,12 @@ element-icon {{
         elif shutil.which("hyprctl") and shutil.which("hyprpaper"):
             run_cmd(["hyprctl", "hyprpaper", "preload", str(wp)])
             run_cmd(["hyprctl", "hyprpaper", "wallpaper", f",{wp}"])
+
+        lock_conf = hypr_dir / "hyprlock.conf"
+        if lock_conf.is_file():
+            txt = lock_conf.read_text(encoding="utf-8")
+            updated = re.sub(r"^(\s*path\s*=\s*).*$", rf"\g<1>{wp}", txt, flags=re.M)
+            lock_conf.write_text(updated, encoding="utf-8")
     return notes
 
 
@@ -671,6 +769,26 @@ def apply_rice_profile(rice: dict, notify: bool = True) -> list[str]:
         kwrite("kdeglobals", "KDE", "widgetStyle", "kvantum")
     else:
         kwrite("kdeglobals", "KDE", "widgetStyle", "Breeze")
+
+    # Apply GTK3, GTK4, and gsettings color-scheme / theme / icon-theme
+    gtk_theme = str(rice.get("gtk_theme", "Breeze-Dark"))
+    color_mode = str(rice.get("color_scheme_mode", "prefer-dark"))
+    prefer_dark = "0" if color_mode == "prefer-light" else "1"
+    gtk_ini = (
+        "[Settings]\n"
+        f"gtk-theme-name={gtk_theme}\n"
+        f"gtk-icon-theme-name={icon_theme}\n"
+        "gtk-font-name=Noto Sans 10\n"
+        f"gtk-application-prefer-dark-theme={prefer_dark}\n"
+    )
+    for gtk_ver in ("gtk-3.0", "gtk-4.0"):
+        gfile = pathlib.Path.home() / ".config" / gtk_ver / "settings.ini"
+        gfile.parent.mkdir(parents=True, exist_ok=True)
+        gfile.write_text(gtk_ini, encoding="utf-8")
+    if shutil.which("gsettings"):
+        run_cmd(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", color_mode])
+        run_cmd(["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", gtk_theme])
+        run_cmd(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", icon_theme])
 
     if is_hyprland():
         notes.extend(apply_hyprland_rice(rice))

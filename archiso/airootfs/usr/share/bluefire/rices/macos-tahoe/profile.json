@@ -23,7 +23,7 @@
     "rounding": 16,
     "active_border": "rgba(007AFFee) rgba(60a5faee) 45deg",
     "inactive_border": "rgba(64748b66)",
-    "active_opacity": 0.90,
+    "active_opacity": 0.9,
     "inactive_opacity": 0.82,
     "blur_size": 10,
     "blur_passes": 3,
@@ -40,5 +40,7 @@
     "kitty_bg": "#121826",
     "kitty_fg": "#f5f7fa",
     "kitty_opacity": 0.86
-  }
+  },
+  "gtk_theme": "Breeze-Dark",
+  "color_scheme_mode": "prefer-dark"
 }

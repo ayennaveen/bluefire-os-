@@ -48,18 +48,44 @@ while IFS= read -r pkg || [ -n "$pkg" ]; do
   fi
 done < archiso/packages.add
 
-# Disable/mask wait-online, tty1 auto-getty race, & conflicting units
+# Disable/mask wait-online, tty1 auto-getty race, & heavy/unneeded background daemons
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd-wait-online.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager-wait-online.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/iwd.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/vboxservice.service"
+rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/firewalld.service"
+rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/cups.service"
+rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/ModemManager.service"
+rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/brltty.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/network-online.target.wants/NetworkManager-wait-online.service"
 rm -rf "$PROFILE_DIR/airootfs/etc/systemd/system/getty@tty1.service.d"
 mkdir -p "$PROFILE_DIR/airootfs/etc/systemd/system"
-ln -sf /dev/null "$PROFILE_DIR/airootfs/etc/systemd/system/NetworkManager-wait-online.service"
-ln -sf /dev/null "$PROFILE_DIR/airootfs/etc/systemd/system/systemd-networkd-wait-online.service"
+for masked_svc in \
+  NetworkManager-wait-online.service \
+  systemd-networkd-wait-online.service \
+  ModemManager.service \
+  brltty.service \
+  pcscd.service \
+  lvm2-monitor.service; do
+  ln -sf /dev/null "$PROFILE_DIR/airootfs/etc/systemd/system/$masked_svc"
+done
+
+# Disable copytoram=auto so Live ISO streams on demand instead of pinning 3.3GB into RAM
+for entry in "$PROFILE_DIR"/efiboot/loader/entries/*.conf; do
+  [ -f "$entry" ] || continue
+  if grep -q '^options ' "$entry" && ! grep -q 'copytoram=' "$entry"; then
+    sed -i 's/^options \(.*\)/options \1 copytoram=n/' "$entry"
+  fi
+done
+if [ -f "$PROFILE_DIR/grub/grub.cfg" ]; then
+  sed -i '/linux .*archisosearchuuid/{/copytoram=/!s|$| copytoram=n|}' "$PROFILE_DIR/grub/grub.cfg"
+fi
+for scfg in "$PROFILE_DIR"/syslinux/*.cfg; do
+  [ -f "$scfg" ] || continue
+  sed -i '/APPEND .*archisosearchuuid/{/copytoram=/!s|$| copytoram=n|}' "$scfg"
+done
 
 # Layer custom airootfs overlay
 cp -a archiso/airootfs/. "$PROFILE_DIR/airootfs/"
@@ -250,8 +276,6 @@ ln -sf /usr/lib/systemd/system/graphical.target "$PROFILE_DIR/airootfs/etc/syste
 ln -sf /usr/lib/systemd/system/sddm.service "$PROFILE_DIR/airootfs/etc/systemd/system/display-manager.service"
 ln -sf /usr/lib/systemd/system/NetworkManager.service "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
 ln -sf /usr/lib/systemd/system/bluetooth.service "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/bluetooth.service"
-ln -sf /usr/lib/systemd/system/firewalld.service "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/firewalld.service"
-ln -sf /usr/lib/systemd/system/cups.service "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/cups.service"
 ln -sf /usr/lib/systemd/system/power-profiles-daemon.service "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/power-profiles-daemon.service"
 ln -sf /usr/lib/systemd/system/earlyoom.service "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/earlyoom.service"
 
@@ -267,7 +291,7 @@ sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' "$PROFILE_DIR/profiledef.sh"
 sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' "$PROFILE_DIR/profiledef.sh"
 sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.5 Live Desktop"/' "$PROFILE_DIR/profiledef.sh"
 sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=${IMAGE_TOOL_OPTS}|" "$PROFILE_DIR/profiledef.sh"
-sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-theme-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-hypr-init"]="0:0:755"\n  ["/usr/local/bin/bluefire-hyprland-session"]="0:0:755"\n  ["/usr/local/bin/bluefire-session-switch"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
+sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-theme-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-hypr-init"]="0:0:755"\n  ["/usr/local/bin/bluefire-hyprland-session"]="0:0:755"\n  ["/usr/local/bin/bluefire-session-switch"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/usr/local/bin/bluefire-emergency-reset"]="0:0:755"\n  ["/usr/local/bin/bluefire-show-desktop"]="0:0:755"\n  ["/etc/pam.d/hyprlock"]="0:0:644"\n  ["/etc/pam.d/swaylock"]="0:0:644"\n  ["/etc/shadow"]="0:0:400"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
 
 # Pre-build validation checks
 echo "=== Pre-build validation (compression: $COMP_MODE) ==="
@@ -331,6 +355,16 @@ test -L "$PROFILE_DIR/airootfs/etc/systemd/system/display-manager.service"
 test -f "$PROFILE_DIR/airootfs/etc/tmpfiles.d/bluefire-home.conf"
 test -f "$PROFILE_DIR/airootfs/usr/share/wayland-sessions/bluefire-hyprland.desktop"
 test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-hyprland-session"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-emergency-reset"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-show-desktop"
+test -f "$PROFILE_DIR/airootfs/etc/pam.d/hyprlock"
+test -f "$PROFILE_DIR/airootfs/etc/pam.d/swaylock"
+test -f "$PROFILE_DIR/airootfs/etc/sysctl.d/99-bluefire.conf"
+test -f "$PROFILE_DIR/airootfs/etc/systemd/journald.conf.d/00-bluefire-ram.conf"
+test -f "$PROFILE_DIR/airootfs/etc/xdg/baloorc"
+test -f "$PROFILE_DIR/airootfs/etc/xdg/xdg-desktop-portal/hyprland-portals.conf"
+test -f "$PROFILE_DIR/airootfs/usr/share/wallpapers/BlueFire/ios-wallpaper.png"
+grep -qF "copytoram=n" "$PROFILE_DIR"/efiboot/loader/entries/*.conf
 grep -qF "map ctrl+c" "$PROFILE_DIR/airootfs/etc/skel/.config/kitty/kitty.conf"
 grep -qF "copy_or_interrupt" "$PROFILE_DIR/airootfs/etc/skel/.config/kitty/kitty.conf"
 grep -qF "paste_from_clipboard" "$PROFILE_DIR/airootfs/etc/skel/.config/kitty/kitty.conf"

@@ -43,18 +43,28 @@ hl.config({
 local home = os.getenv("HOME")
 dofile(home .. "/.config/hypr/theme.lua")
 dofile(home .. "/.config/hypr/vm-fallback.lua")
+dofile(home .. "/.config/hypr/plugins.lua")
 
 local mainMod = "SUPER"
 
--- Terminals, Launcher, Files & Window Actions
+-- Windows-style App Launcher (tap Super alone -> immediate type-to-search), Terminals & Files
+hl.bind("SUPER_L", hl.dsp.exec_cmd("pkill wofi || wofi --show drun"), { release = true })
+hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("pkill wofi || wofi --show drun"))
+hl.bind("ALT + Space", hl.dsp.exec_cmd("pkill wofi || wofi --show drun"))
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd("kitty"))
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("kitty"))
-hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd("pkill wofi || wofi --show drun"))
-hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("pkill wofi || wofi --show drun"))
-hl.bind("ALT + Space", hl.dsp.exec_cmd("pkill wofi || wofi --show drun"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("dolphin"))
+hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("/usr/local/bin/bluefire-show-desktop"))
+
+-- Windows-style Window Controls, Alt+Tab Switcher & Emergency Recovery
+hl.bind("ALT + F4", hl.dsp.window.close())
 hl.bind(mainMod .. " + C", hl.dsp.window.close())
+hl.bind("ALT + Tab", hl.dsp.layout("cyclenext"))
+hl.bind("ALT + SHIFT + Tab", hl.dsp.layout("cycleprev"))
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.workspace.toggle_special("minimized"))
 hl.bind(mainMod .. " + M", hl.dsp.exit())
+hl.bind("CTRL + ALT + BackSpace", hl.dsp.exec_cmd("/usr/local/bin/bluefire-emergency-reset"))
 
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())

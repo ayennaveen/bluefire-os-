@@ -14,7 +14,7 @@
   "aurorae": "Nordic",
   "accent": "#a7c080",
   "wallpaper_mode": "image",
-  "wallpaper_image": "/usr/share/wallpapers/BlueFire/gruvbox_minimal_space.png",
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/linux-gruvbox.png",
   "reference_repo": "Blue Fire OS v0.5 Everforest",
   "hypr": {
     "gaps_in": 7,
@@ -40,5 +40,7 @@
     "kitty_bg": "#232a2e",
     "kitty_fg": "#d3c6aa",
     "kitty_opacity": 0.94
-  }
+  },
+  "gtk_theme": "Breeze-Dark",
+  "color_scheme_mode": "prefer-dark"
 }

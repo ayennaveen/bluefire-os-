@@ -12,7 +12,7 @@
   "kvantum": "Nordic",
   "aurorae": "Nordic",
   "accent": "#00e5ff",
-  "wallpaper_mode": "slideshow",
+  "wallpaper_mode": "image",
   "wallpaper_dir": "/usr/share/wallpapers/BlueFire",
   "reference_repo": "yogarajjuju/Hydra",
   "hypr": {
@@ -23,7 +23,7 @@
     "active_border": "rgba(00e5ffee) rgba(007AFFee) 45deg",
     "inactive_border": "rgba(30415955)",
     "active_opacity": 0.88,
-    "inactive_opacity": 0.80,
+    "inactive_opacity": 0.8,
     "blur_size": 12,
     "blur_passes": 4,
     "bezier": "0.34, 1.45, 0.64, 1.0",
@@ -39,5 +39,8 @@
     "kitty_bg": "#0a121e",
     "kitty_fg": "#e0f7fa",
     "kitty_opacity": 0.85
-  }
+  },
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/archWaifuaaaaaa.png",
+  "gtk_theme": "Breeze-Dark",
+  "color_scheme_mode": "prefer-dark"
 }

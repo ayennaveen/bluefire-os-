@@ -13,7 +13,7 @@
   "aurorae": "Nordic",
   "accent": "#a8c7fa",
   "wallpaper_mode": "image",
-  "wallpaper_image": "/usr/share/wallpapers/BlueFire/gruvbox_minimal_space.png",
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/nord.jpg",
   "reference_repo": "end-4/dots-hyprland",
   "hypr": {
     "gaps_in": 6,
@@ -39,5 +39,7 @@
     "kitty_bg": "#131822",
     "kitty_fg": "#e3e8f4",
     "kitty_opacity": 0.88
-  }
+  },
+  "gtk_theme": "Breeze-Dark",
+  "color_scheme_mode": "prefer-dark"
 }

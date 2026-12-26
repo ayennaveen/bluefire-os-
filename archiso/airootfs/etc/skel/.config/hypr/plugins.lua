@@ -1,0 +1,1 @@
+-- Optional compositor plugins (managed dynamically by bluefire-hyprland-session)

@@ -43,6 +43,31 @@ jobs:
           rm -rf out
           bash scripts/prepare-profile.sh
 
+      - name: Build matching hyprbars plugin (best-effort)
+        run: |
+          set +e
+          pacman -S --noconfirm --needed cmake pkgconf gcc make hyprland
+          HYPR_VER="$(hyprland --version | awk '/Hyprland/{print $2; exit}' | sed 's/^v//')"
+          echo "Container Hyprland version: ${HYPR_VER:-unknown}"
+          rm -rf /tmp/hyprland-plugins
+          if git clone --depth 1 --branch "v${HYPR_VER}" https://github.com/hyprwm/hyprland-plugins.git /tmp/hyprland-plugins 2>/dev/null \
+             || git clone --depth 1 https://github.com/hyprwm/hyprland-plugins.git /tmp/hyprland-plugins; then
+            cmake -S /tmp/hyprland-plugins/hyprbars -B /tmp/hyprland-plugins/hyprbars/build -DCMAKE_BUILD_TYPE=Release
+            if cmake --build /tmp/hyprland-plugins/hyprbars/build -j"$(nproc)"; then
+              SO_PATH="$(find /tmp/hyprland-plugins/hyprbars/build -name '*hyprbars*.so' -print -quit)"
+              if [ -n "$SO_PATH" ]; then
+                mkdir -p /tmp/bluefire-profile/airootfs/usr/lib/hyprland
+                cp -f "$SO_PATH" /tmp/bluefire-profile/airootfs/usr/lib/hyprland/libhyprbars.so
+                chmod 755 /tmp/bluefire-profile/airootfs/usr/lib/hyprland/libhyprbars.so
+                echo "Installed /usr/lib/hyprland/libhyprbars.so"
+              fi
+            else
+              echo "::warning::hyprbars CMake build failed for Hyprland ${HYPR_VER}; continuing with Waybar window controls"
+            fi
+          fi
+          rm -rf /tmp/hyprland-plugins
+          exit 0
+
       - name: Build ISO with mkarchiso
         run: |
           set -euo pipefail

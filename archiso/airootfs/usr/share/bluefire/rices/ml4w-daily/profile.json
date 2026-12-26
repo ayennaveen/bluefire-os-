@@ -12,7 +12,7 @@
   "kvantum": "Nordic",
   "aurorae": "Nordic",
   "accent": "#d0bcff",
-  "wallpaper_mode": "slideshow",
+  "wallpaper_mode": "image",
   "wallpaper_dir": "/usr/share/wallpapers/BlueFire",
   "reference_repo": "mylinuxforwork/dotfiles",
   "hypr": {
@@ -23,7 +23,7 @@
     "active_border": "rgba(d0bcffee) rgba(90caf9ee) 45deg",
     "inactive_border": "rgba(33415577)",
     "active_opacity": 0.96,
-    "inactive_opacity": 0.90,
+    "inactive_opacity": 0.9,
     "blur_size": 7,
     "blur_passes": 2,
     "bezier": "0.22, 1, 0.36, 1",
@@ -39,5 +39,8 @@
     "kitty_bg": "#161822",
     "kitty_fg": "#ede7f6",
     "kitty_opacity": 0.91
-  }
+  },
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/TuxGruvbox.png",
+  "gtk_theme": "Breeze-Dark",
+  "color_scheme_mode": "prefer-dark"
 }

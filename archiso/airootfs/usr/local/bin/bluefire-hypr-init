@@ -28,18 +28,18 @@ done
 
 echo "Env: XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-} HYPRLAND_INSTANCE_SIGNATURE=${HYPRLAND_INSTANCE_SIGNATURE:-}"
 
-DEFAULT_WP="$(find /usr/share/wallpapers/BlueFire -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) | LC_ALL=C sort | head -n 1 || true)"
+SAVED_WP=""
+if [ -f "$HOME/.config/bluefire/active-wallpaper" ]; then
+    CANDIDATE="$(cat "$HOME/.config/bluefire/active-wallpaper" 2>/dev/null || true)"
+    [ -f "$CANDIDATE" ] && SAVED_WP="$CANDIDATE"
+fi
+DEFAULT_WP="${SAVED_WP:-$(find /usr/share/wallpapers/BlueFire -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) | LC_ALL=C sort | head -n 1 || true)}"
 
-# Instant <1s wallpaper loader using swaybg (awww fallback if swaybg absent)
-if [ -n "$DEFAULT_WP" ]; then
-    if command -v swaybg >/dev/null 2>&1; then
-        pkill -x swaybg >/dev/null 2>&1 || true
-        nohup swaybg -i "$DEFAULT_WP" -m fill >>/tmp/bluefire-swaybg.log 2>&1 </dev/null &
-    elif command -v awww-daemon >/dev/null 2>&1; then
-        pgrep -x awww-daemon >/dev/null 2>&1 || nohup awww-daemon --format xrgb >>/tmp/bluefire-swaybg.log 2>&1 </dev/null &
-        sleep 0.3
-        awww img "$DEFAULT_WP" --transition-type none || true
-    fi
+# Single lightweight <1s wallpaper loader (swaybg ~15MB RAM; no duplicate wallpaper daemons)
+if [ -n "$DEFAULT_WP" ] && command -v swaybg >/dev/null 2>&1; then
+    pkill -x swaybg >/dev/null 2>&1 || true
+    sleep 0.1
+    nohup swaybg -i "$DEFAULT_WP" -m fill >>/tmp/bluefire-swaybg.log 2>&1 </dev/null &
 fi
 
 # Start taskbar (waybar), notifications (swaync), clipboard store, and polkit agent

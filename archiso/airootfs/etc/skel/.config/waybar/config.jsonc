@@ -14,12 +14,16 @@
     "custom/themes",
     "custom/cleaner",
     "custom/terminal",
-    "custom/files"
+    "custom/files",
+    "custom/minimized"
   ],
   "modules-center": [
     "hyprland/window"
   ],
   "modules-right": [
+    "custom/winmin",
+    "custom/winmax",
+    "custom/winclose",
     "tray",
     "pulseaudio",
     "network",
@@ -56,6 +60,26 @@
     "format": " 󰉋 Files ",
     "tooltip-format": "Dolphin File Manager",
     "on-click": "dolphin &"
+  },
+  "custom/minimized": {
+    "format": " 🗗 ",
+    "tooltip-format": "Restore / Toggle Minimized Windows",
+    "on-click": "hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"minimized\")'"
+  },
+  "custom/winmin": {
+    "format": " – ",
+    "tooltip-format": "Minimize Active Window",
+    "on-click": "hyprctl dispatch 'hl.dsp.window.move({ workspace = \"special:minimized\", follow = false })'"
+  },
+  "custom/winmax": {
+    "format": " □ ",
+    "tooltip-format": "Maximize / Restore Active Window",
+    "on-click": "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'"
+  },
+  "custom/winclose": {
+    "format": " × ",
+    "tooltip-format": "Close Active Window (Alt+F4)",
+    "on-click": "hyprctl dispatch 'hl.dsp.window.close()'"
   },
   "hyprland/workspaces": {
     "format": "{id}",

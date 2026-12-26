@@ -4,7 +4,7 @@
   "name": "iOS Dynamic Island Minimal",
   "subtitle": "Centered floating Dynamic Island pill bar, 22px rounded glass cards & bouncy animations",
   "changes": "Centered Top Dynamic Island Pill + 22px Rounding + Bouncy Frosted Glass",
-  "visual_diff": "Wide floating top Dynamic Island capsule only — clean workspace with 22px rounded glass",
+  "visual_diff": "Wide floating top Dynamic Island capsule only \u2014 clean workspace with 22px rounded glass",
   "swatch": "#0a84ff",
   "color_scheme": "IOSPill",
   "fallback_color_scheme": "Nordic",
@@ -14,7 +14,7 @@
   "aurorae": "Nordic",
   "accent": "#0a84ff",
   "wallpaper_mode": "image",
-  "wallpaper_image": "/usr/share/wallpapers/BlueFire/arch-nord-dark.png",
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/ios-wallpaper.png",
   "reference_repo": "Blue Fire OS v0.5 iOS Island",
   "hypr": {
     "gaps_in": 8,
@@ -40,5 +40,7 @@
     "kitty_bg": "#0a0e18",
     "kitty_fg": "#f8fafc",
     "kitty_opacity": 0.88
-  }
+  },
+  "gtk_theme": "Breeze-Dark",
+  "color_scheme_mode": "prefer-dark"
 }
