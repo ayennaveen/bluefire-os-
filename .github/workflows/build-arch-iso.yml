@@ -136,7 +136,7 @@ jobs:
 
       - name: Upload failure logs
         if: failure()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: build-failure-logs
           path: /tmp/build-logs/
@@ -144,7 +144,7 @@ jobs:
           if-no-files-found: warn
 
       - name: Upload Blue Fire OS ISO artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: bluefire-os-iso
           path: |
