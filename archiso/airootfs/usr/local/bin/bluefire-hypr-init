@@ -7,6 +7,16 @@ echo "=== bluefire-hypr-init $(date -Iseconds) ==="
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
+# Ensure only one bluefire-hypr-init runs at a time, and only once per Hyprland instance
+# (hl.exec_cmd runs again whenever hl.plugin.load or hyprctl reload triggers a config reload).
+exec 9>"$XDG_RUNTIME_DIR/bluefire-hypr-init.lock"
+if command -v flock >/dev/null 2>&1; then
+    flock -n 9 || {
+        echo "Another bluefire-hypr-init instance is active; exiting."
+        exit 0
+    }
+fi
+
 # Hyprland spawns hl.exec_cmd during ConfigManager init before the Wayland socket
 # and IPC instance finish binding; wait until both are ready.
 for _ in $(seq 1 75); do
@@ -25,6 +35,15 @@ for _ in $(seq 1 75); do
     fi
     sleep 0.2
 done
+
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+    DONE_FILE="$XDG_RUNTIME_DIR/bluefire-hypr-init-${HYPRLAND_INSTANCE_SIGNATURE}.done"
+    if [ -f "$DONE_FILE" ]; then
+        echo "Already initialized for $HYPRLAND_INSTANCE_SIGNATURE; skipping reload duplicate."
+        exit 0
+    fi
+    touch "$DONE_FILE"
+fi
 
 echo "Env: XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-} HYPRLAND_INSTANCE_SIGNATURE=${HYPRLAND_INSTANCE_SIGNATURE:-}"
 
