@@ -1,0 +1,28 @@
+* { font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif; font-size: 12px; border: none; }
+window#waybar {
+    background: rgba(19, 24, 34, 0.86);
+    color: #e3e8f4;
+    border-radius: 20px;
+    border: 1px solid rgba(168, 199, 250, 0.55);
+}
+window#waybar.m3dock {
+    background: rgba(24, 31, 46, 0.90);
+    border-radius: 20px;
+    border: 1px solid rgba(196, 238, 208, 0.45);
+}
+#workspaces button { color: #9aa0a6; border-radius: 14px; padding: 0 7px; margin: 4px 1px; }
+#workspaces button.active { background: #a8c7fa; color: #0b192c; font-weight: 800; }
+#custom-launcher, #custom-files, #custom-terminal, #custom-wallpaper,
+#custom-themes, #custom-controlcenter, #custom-cleaner, #custom-notifications,
+#custom-minimized, #custom-winmin, #custom-winmax, #custom-winclose,
+#network, #pulseaudio, #clock {
+    background: rgba(168, 199, 250, 0.14);
+    color: #e3e8f4;
+    border-radius: 14px;
+    margin: 4px 2px;
+    padding: 0 8px;
+}
+window#waybar.m3dock #custom-launcher { background: #a8c7fa; color: #0b192c; font-weight: 800; }
+#clock { color: #c4eed0; font-weight: 700; padding: 0 12px; }
+#custom-winclose { background: rgba(242, 139, 130, 0.85); color: #202124; font-weight: 800; }
+#custom-power { background: #f28b82; color: #202124; border-radius: 14px; margin: 4px 6px 4px 2px; padding: 0 9px; font-weight: 800; }

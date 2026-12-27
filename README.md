@@ -1,8 +1,29 @@
-# Blue Fire OS (v0.5 — Hyprland-First Edition)
+# Blue Fire OS (v0.5.2 — Hyprland-First Edition)
 
 [![Build Blue Fire OS ISO](https://github.com/ayennaveen/bluefire-os-/actions/workflows/build-arch-iso.yml/badge.svg)](https://github.com/ayennaveen/bluefire-os-/actions/workflows/build-arch-iso.yml)
 
-**Blue Fire OS v0.5** is a real-hardware daily-driver **Arch Linux (`archiso`)** desktop distribution booting by default into **Hyprland Wayland** (with one-click switching to **KDE Plasma 6**), featuring **10 live-switchable rice profiles** (including **macOS Tahoe**, **iOS Dynamic Island**, **Tokyo Night**, **Everforest**, and **5 Hyprland Liquid Glass rices**), bug-free `Ctrl+C`/`Ctrl+V` terminal support (`kitty` + `wl-clipboard`), a **One-Click RAM & Cache Cleaner**, and offline/cached local builds via [build-local.sh](build-local.sh).
+**Blue Fire OS v0.5.2** is a real-hardware daily-driver **Arch Linux (`archiso`)** desktop distribution booting to the SDDM Wayland (`kwin_wayland`) greeter so you can choose **Blue Fire Hyprland** (default) or **KDE Plasma 6**, featuring **13 completely separate live-switchable rice profiles**, a **5-level Global Display & UI Scale selector**, **native cloned wallpaper switchers**, interactive Waybar Wi-Fi / Calendar / Power / Window Controls, and a **1-Click Gaming & GPU Driver Setup** with zero ISO bloat.
+
+## What's New in v0.5.2
+
+- **Instant Logout, Zero Offline Hangs & SDDM Wayland Greeter:**
+  - `systemd-time-wait-sync.service` is disabled and masked so offline logins, logouts, shutdowns, and Hyprland ↔ KDE Plasma 6 switches never stall.
+  - `/etc/systemd/system.conf.d/10-fast-stop.conf` sets `DefaultTimeoutStopSec=5s` and `DefaultTimeoutStartSec=15s`.
+  - SDDM runs `kwin_wayland` (`10-wayland.conf`), and `bluefire-logout` cleanly terminates session helpers (`waybar`, `swaybg`, `swww-daemon`, `awww-daemon`, `swaync`, `bluefire-slideshow`) before exiting.
+- **Single Waybar with Working Wi-Fi, Calendar, Window Controls & Power Everywhere:**
+  - Strict single-instance `waybar` launch (`flock` + `.done` + `pkill -9 -x waybar`).
+  - **Wi-Fi (`network`):** Left-click opens `kitty -e nmtui`; right-click toggles Wi-Fi radio (`nmcli radio wifi`).
+  - **Calendar (`clock`):** Month hover tooltip + left-click floating PyQt6 calendar popup ([bluefire-calendar](archiso/airootfs/usr/local/bin/bluefire-calendar)).
+  - **Window Controls:** Close (`×`), Maximize (`□`), Minimize (`–` via [bluefire-minimize-window](archiso/airootfs/usr/local/bin/bluefire-minimize-window)), Restore (`🗗` / `Super+Shift+M`), plus `Super+N` to minimize.
+  - **Power & Logout:** Visible `⏻` button on every theme opening [bluefire-power-menu](archiso/airootfs/usr/local/bin/bluefire-power-menu), plus searchable `.desktop` entries for **Logout (Switch to KDE)**, **Power Menu**, **Reboot**, and **Shutdown**.
+- **13 Separate Rice Profiles & Native Wallpaper Switchers ([bluefire-theme-hub](archiso/airootfs/usr/local/bin/bluefire-theme-hub)):**
+  - Each profile under `usr/share/bluefire/rices/<id>/` ships its own **separate** `waybar.jsonc`, `waybar.css`, `theme.lua`, `profile.json`, and unique paired wallpaper — including **Ink & Paper Rice**, **Deep Ocean / Nord Split**, **Retro Amber / Gruvbox Powerline**, **macOS Tahoe Liquid Glass**, **iOS Dynamic Island Minimal**, **Blue Fire Default**, **Tokyo Night Storm**, **Everforest Calm**, **HyDE Core**, **ML4W Daily**, **End-4 Material 3**, **Liquid Glass Capsule**, and **Hydra Oxygen Glass**.
+  - `Super+W` and the Waybar wallpaper button invoke [bluefire-wallpaper-switcher](archiso/airootfs/usr/local/bin/bluefire-wallpaper-switcher) (native cloned repo scripts first, universal Wofi/Rofi picker fallback across preserved repo wallpapers, right-click for 60s slideshow).
+- **5-Level Global Display & UI Scale (Windows 11–Style Fit):**
+  - Inside **Blue Fire Theme Hub** (or `bluefire-theme-hub --scale <xs|sm|md|lg|xl>`): **Extra Small (0.85x)**, **Small (0.95x)**, **Medium / Fit (1.0x default)**, **Large (1.25x)**, and **Extra Large (1.5x)**.
+  - Persists to `~/.config/hypr/scale.lua`, `~/.config/bluefire/ui-scale.json`, and `~/.config/bluefire/env.sh`, while updating Waybar, Wofi, Kitty (`kitty @ set-font-size`), and GTK `text-scaling-factor` live.
+- **1-Click Searchable Gaming & GPU Driver Setup (0 MB ISO Bloat):**
+  - [bluefire-gaming-setup.sh](archiso/airootfs/usr/local/bin/bluefire-gaming-setup.sh) (`Blue Fire Gaming & Driver Setup` in Wofi) auto-detects NVIDIA / AMD / Intel GPUs, enables `[multilib]`, installs `nvidia-open` or Mesa/Vulkan + `lutris` + `gamemode` + `lib32-gamemode`, and cleans pacman cache (`pacman -Sc --noconfirm`) to protect 20 GB partitions.
 
 ## What's New in v0.5
 
@@ -44,7 +65,7 @@
 
 ## Live Credentials
 
-- **Username:** `bluefire` (auto-logged in via SDDM into the `plasma` session)
+- **Username:** `bluefire` (select **Blue Fire Hyprland** or **Plasma (Wayland)** at the SDDM login screen)
 - **Password:** `bluefire`
 - **Privileges:** `sudo` access enabled (`wheel` + passwordless sudo in live session)
 

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Logout (Exit to SDDM / Switch to KDE)
-Comment=Cleanly exit Hyprland back to SDDM login screen to switch desktop sessions
+Name=Logout (Switch to KDE)
+Comment=Cleanly exit Hyprland back to SDDM login screen or switch to KDE Plasma 6
 Exec=/usr/local/bin/bluefire-logout
 Icon=system-log-out
 Terminal=false

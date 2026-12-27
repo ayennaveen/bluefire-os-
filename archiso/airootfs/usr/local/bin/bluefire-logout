@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Cleanly stop Hyprland helpers and exit back to SDDM (avoiding frozen X cursor).
+# Cleanly stop Hyprland helpers and exit back to SDDM (avoiding frozen X cursor or hangs).
 set +e
 
 pkill -x bluefire-slideshow >/dev/null 2>&1 || true
 pkill -f '/usr/local/bin/bluefire-slideshow' >/dev/null 2>&1 || true
 pkill -x waybar >/dev/null 2>&1 || true
 pkill -x swaybg >/dev/null 2>&1 || true
+pkill -x swww-daemon >/dev/null 2>&1 || true
+pkill -x awww-daemon >/dev/null 2>&1 || true
 pkill -x swaync >/dev/null 2>&1 || true
-sleep 0.2
+pkill -x nwg-dock-hyprland >/dev/null 2>&1 || true
+sleep 0.25
 
 if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
     timeout 2 hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1 || true

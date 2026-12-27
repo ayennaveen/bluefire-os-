@@ -32,12 +32,88 @@ from PyQt6.QtWidgets import (
 RICES_DIR = pathlib.Path("/usr/share/bluefire/rices")
 WALLPAPER_DIR = pathlib.Path("/usr/share/wallpapers/BlueFire")
 ICON_PATH = "/usr/share/icons/hicolor/scalable/apps/bluefire-theme-hub.svg"
-BACKUP_ROOT = pathlib.Path.home() / ".config" / "bluefire" / "theme-backup"
+STATE_DIR = pathlib.Path.home() / ".config" / "bluefire"
+BACKUP_ROOT = STATE_DIR / "theme-backup"
+UI_SCALE_FILE = STATE_DIR / "ui-scale.json"
+ENV_SH_FILE = STATE_DIR / "env.sh"
+HYPR_SCALE_FILE = pathlib.Path.home() / ".config" / "hypr" / "scale.lua"
 DEFAULT_ICON_THEME = "Tela-circle-blue-dark"
 OPACITY_RULE_GROUP = "bluefire-glass-opacity"
 
+SCALE_PRESETS: dict[str, dict] = {
+    "xs": {
+        "label": "Extra Small (0.85x)",
+        "desc": "Dense workspace / high-res",
+        "hypr_scale": "0.85",
+        "waybar_font": 11,
+        "wofi_font": 12,
+        "kitty_font": 10.5,
+        "text_scale": 0.95,
+        "margin_div": 1.0,
+        "height_delta": -2,
+        "icon_size": 14,
+    },
+    "sm": {
+        "label": "Small (0.95x)",
+        "desc": "Compact laptop view",
+        "hypr_scale": "0.95",
+        "waybar_font": 11,
+        "wofi_font": 12,
+        "kitty_font": 10.8,
+        "text_scale": 0.98,
+        "margin_div": 1.0,
+        "height_delta": -1,
+        "icon_size": 15,
+    },
+    "md": {
+        "label": "Medium / Fit (1.0x)",
+        "desc": "Default Windows-fit 1080p",
+        "hypr_scale": "1",
+        "waybar_font": 12,
+        "wofi_font": 13,
+        "kitty_font": 11.0,
+        "text_scale": 1.0,
+        "margin_div": 1.0,
+        "height_delta": 0,
+        "icon_size": 15,
+    },
+    "lg": {
+        "label": "Large (1.25x)",
+        "desc": "Windows 11 125% comfort",
+        "hypr_scale": "1.25",
+        "waybar_font": 12,
+        "wofi_font": 13,
+        "kitty_font": 11.5,
+        "text_scale": 1.05,
+        "margin_div": 1.45,
+        "height_delta": 0,
+        "icon_size": 16,
+    },
+    "xl": {
+        "label": "Extra Large (1.5x)",
+        "desc": "Big icons & zero eye strain",
+        "hypr_scale": "1.5",
+        "waybar_font": 13,
+        "wofi_font": 14,
+        "kitty_font": 12.0,
+        "text_scale": 1.10,
+        "margin_div": 1.9,
+        "height_delta": 2,
+        "icon_size": 17,
+    },
+}
+
+SCALE_ALIASES = {
+    "xs": "xs", "0.85": "xs", "0.85x": "xs",
+    "sm": "sm", "0.95": "sm", "0.95x": "sm",
+    "md": "md", "1": "md", "1.0": "md", "1.0x": "md", "medium": "md", "default": "md",
+    "lg": "lg", "1.25": "lg", "1.25x": "lg", "large": "lg",
+    "xl": "xl", "1.5": "xl", "1.5x": "xl",
+}
+
 BACKUP_FILES = (
     "hypr/theme.lua",
+    "hypr/scale.lua",
     "hypr/hyprlock.conf",
     "waybar/config.jsonc",
     "waybar/style.css",
@@ -212,47 +288,202 @@ def _pick_wallpaper(rice: dict) -> pathlib.Path | None:
     return wp if wp.is_file() else None
 
 
+def _write_lf(path: pathlib.Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(content)
+
+
+def load_active_scale_key() -> str:
+    """Return persisted Display & UI Scale preset key (default: 'md' = 1.0x)."""
+    if UI_SCALE_FILE.is_file():
+        try:
+            data = json.loads(UI_SCALE_FILE.read_text(encoding="utf-8"))
+            key = str(data.get("preset", "md"))
+            if key in SCALE_PRESETS:
+                return key
+        except Exception:
+            pass
+    return "md"
+
+
+def _scale_waybar_bar(bar: dict, preset: dict) -> dict:
+    """Apply gentle anti-clipping height, margin, and tray icon adjustments to a Waybar dict."""
+    out = dict(bar)
+    h_delta = int(preset["height_delta"])
+    if isinstance(out.get("height"), int):
+        out["height"] = max(24, out["height"] + h_delta)
+    if isinstance(out.get("width"), int):
+        out["width"] = max(36, out["width"] + h_delta * 2)
+    m_div = float(preset["margin_div"])
+    if m_div > 1.0:
+        for mk in ("margin-left", "margin-right"):
+            val = out.get(mk)
+            if isinstance(val, int) and val >= 100:
+                out[mk] = max(24, int(round(val / m_div)))
+    if isinstance(out.get("tray"), dict):
+        tray = dict(out["tray"])
+        tray["icon-size"] = int(preset["icon_size"])
+        out["tray"] = tray
+    return out
+
+
+def _scale_waybar_config(raw_json: str, scale_key: str) -> str:
+    preset = SCALE_PRESETS.get(scale_key, SCALE_PRESETS["md"])
+    data = json.loads(raw_json)
+    if isinstance(data, list):
+        scaled = [_scale_waybar_bar(b, preset) for b in data]
+    elif isinstance(data, dict):
+        scaled = _scale_waybar_bar(data, preset)
+    else:
+        return raw_json
+    return json.dumps(scaled, indent=2) + "\n"
+
+
+def _scale_css_font(css: str, font_px: int) -> str:
+    """Update only the first/base font-size rule in Waybar or Wofi CSS."""
+    return re.sub(r"(font-size:\s*)\d+(px;)", rf"\g<1>{font_px}\g<2>", css, count=1)
+
+
+def _restart_waybar() -> None:
+    run_cmd(["pkill", "-9", "-x", "waybar"])
+    time.sleep(0.3)
+    if shutil.which("waybar"):
+        subprocess.Popen(["waybar"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def _update_kitty_font_size(font_size: float) -> None:
+    kconf = pathlib.Path.home() / ".config" / "kitty" / "kitty.conf"
+    if kconf.is_file():
+        txt = kconf.read_text(encoding="utf-8")
+        if re.search(r"^font_size\s+.*$", txt, flags=re.M):
+            updated = re.sub(r"^font_size\s+.*$", f"font_size        {font_size:.1f}", txt, flags=re.M)
+        else:
+            updated = txt.rstrip("\n") + f"\nfont_size        {font_size:.1f}\n"
+        _write_lf(kconf, updated)
+    ok, _ = run_cmd(["kitty", "@", "--to", "unix:@bluefire-kitty", "set-font-size", "--all", f"{font_size:.1f}"], timeout=4)
+    if not ok:
+        run_cmd(["pkill", "-SIGUSR1", "-x", "kitty"])
+
+
+def apply_ui_scale(scale_key: str, restart_waybar: bool = True, notify: bool = True) -> dict:
+    """Apply one of the 5 Windows-11-style Display & UI Scale presets globally and persist it."""
+    norm = SCALE_ALIASES.get(scale_key.strip().lower(), "md")
+    preset = SCALE_PRESETS[norm]
+    cfg = pathlib.Path.home() / ".config"
+
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    _write_lf(
+        UI_SCALE_FILE,
+        json.dumps({"preset": norm, "hypr_scale": preset["hypr_scale"], "label": preset["label"]}, indent=2) + "\n",
+    )
+
+    # 1. Persist Hyprland monitor scale to scale.lua (Hyprland 0.57+ Lua API)
+    _write_lf(
+        HYPR_SCALE_FILE,
+        f'-- Managed by Blue Fire Theme Hub Display & UI Scale ({preset["label"]})\n'
+        f'hl.monitor({{ output = "", mode = "preferred", position = "auto", scale = "{preset["hypr_scale"]}" }})\n',
+    )
+
+    # 2. Persist GTK/Qt env vars without double-scaling under Wayland monitor scaling
+    _write_lf(
+        ENV_SH_FILE,
+        "# Managed by Blue Fire Theme Hub Display & UI Scale\n"
+        f"# Active preset: {preset['label']}\n"
+        "export GDK_SCALE=1\n"
+        "export QT_SCALE_FACTOR=1\n"
+        f"export BLUEFIRE_UI_SCALE={norm}\n"
+        f"export BLUEFIRE_HYPR_SCALE={preset['hypr_scale']}\n",
+    )
+
+    # 3. Gentle complementary GTK/browser text scaling
+    if shutil.which("gsettings"):
+        run_cmd(["gsettings", "set", "org.gnome.desktop.interface", "text-scaling-factor", str(preset["text_scale"])])
+
+    # 4. Kitty font size live update + persistence
+    _update_kitty_font_size(float(preset["kitty_font"]))
+
+    # 5. Re-scale active Waybar (from active theme's base file when available) and Wofi CSS
+    active_theme_file = STATE_DIR / "active-theme"
+    active_id = active_theme_file.read_text(encoding="utf-8").strip() if active_theme_file.is_file() else "bluefire-default"
+    wb_src = RICES_DIR / active_id / "waybar.jsonc"
+    wb_css_src = RICES_DIR / active_id / "waybar.css"
+    wb_dst = cfg / "waybar" / "config.jsonc"
+    wb_css_dst = cfg / "waybar" / "style.css"
+    if wb_src.is_file():
+        _write_lf(wb_dst, _scale_waybar_config(wb_src.read_text(encoding="utf-8"), norm))
+    elif wb_dst.is_file():
+        try:
+            _write_lf(wb_dst, _scale_waybar_config(wb_dst.read_text(encoding="utf-8"), norm))
+        except Exception:
+            pass
+    if wb_css_src.is_file():
+        _write_lf(wb_css_dst, _scale_css_font(wb_css_src.read_text(encoding="utf-8"), int(preset["waybar_font"])))
+    elif wb_css_dst.is_file():
+        _write_lf(wb_css_dst, _scale_css_font(wb_css_dst.read_text(encoding="utf-8"), int(preset["waybar_font"])))
+
+    wofi_css = cfg / "wofi" / "style.css"
+    if wofi_css.is_file():
+        _write_lf(wofi_css, _scale_css_font(wofi_css.read_text(encoding="utf-8"), int(preset["wofi_font"])))
+
+    # 6. Reload Hyprland live (and single Waybar)
+    if is_hyprland():
+        run_cmd(["hyprctl", "reload"])
+        if restart_waybar:
+            _restart_waybar()
+
+    if notify and shutil.which("notify-send"):
+        run_cmd(["notify-send", "-a", "Blue Fire OS", "-i", "bluefire-theme-hub", "Display & UI Scale", f"Applied: {preset['label']}"])
+    return preset
+
+
 def _shared_waybar_modules() -> dict:
     return {
         "custom/launcher": {
             "format": " 󰣇  Apps ",
-            "tooltip": False,
+            "tooltip-format": "App Launcher (Tap Super)",
             "on-click": "pkill wofi || wofi --show drun &",
         },
         "custom/controlcenter": {
             "format": " ⚙ Control ",
-            "tooltip": False,
+            "tooltip-format": "Blue Fire Control Center",
             "on-click": "bluefire-control-center &",
         },
         "custom/themes": {
             "format": " 󰏘 Themes ",
-            "tooltip": False,
+            "tooltip-format": "Blue Fire Theme Hub & Display Scale",
             "on-click": "bluefire-theme-hub &",
+        },
+        "custom/wallpaper": {
+            "format": " 󰸉 ",
+            "tooltip-format": "Left-click: Wallpaper Picker (Super+W)\nRight-click: Toggle 60s Slideshow",
+            "on-click": "/usr/local/bin/bluefire-wallpaper-switcher &",
+            "on-click-right": "/usr/local/bin/bluefire-slideshow --toggle &",
         },
         "custom/cleaner": {
             "format": " 󰃢 Clean ",
-            "tooltip": False,
+            "tooltip-format": "Blue Fire RAM & Cache Cleaner",
             "on-click": "bluefire-clean &",
         },
         "custom/terminal": {
             "format": " 󰆍 Term ",
-            "tooltip": False,
+            "tooltip-format": "Kitty Terminal (Ctrl+C/V ready)",
             "on-click": "kitty &",
         },
         "custom/files": {
             "format": " 󰉋 Files ",
-            "tooltip": False,
+            "tooltip-format": "Dolphin File Manager",
             "on-click": "dolphin &",
         },
         "custom/minimized": {
             "format": " 🗗 ",
-            "tooltip-format": "Restore / Toggle Minimized Windows",
+            "tooltip-format": "Restore / Toggle Minimized Windows (Super+Shift+M)",
             "on-click": "hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"minimized\")'",
         },
         "custom/winmin": {
             "format": " – ",
-            "tooltip-format": "Minimize Active Window",
-            "on-click": "hyprctl dispatch 'hl.dsp.window.move({ workspace = \"special:minimized\", follow = false })'",
+            "tooltip-format": "Minimize Active Window (Super+N)",
+            "on-click": "/usr/local/bin/bluefire-minimize-window",
         },
         "custom/winmax": {
             "format": " □ ",
@@ -269,8 +500,8 @@ def _shared_waybar_modules() -> dict:
             "on-click": "activate",
             "all-outputs": True,
         },
-        "hyprland/window": {"max-length": 42},
-        "tray": {"icon-size": 16, "spacing": 8},
+        "hyprland/window": {"max-length": 36},
+        "tray": {"icon-size": 15, "spacing": 6},
         "pulseaudio": {
             "format": " 󰕾 {volume}% ",
             "format-muted": " 󰖁 Muted ",
@@ -281,8 +512,10 @@ def _shared_waybar_modules() -> dict:
         "network": {
             "format-wifi": " 󰖩 {essid} ",
             "format-ethernet": " 󰈀 Net ",
-            "format-disconnected": " 󰖪 Off ",
-            "tooltip-format": "{ifname}: {ipaddr}",
+            "format-disconnected": " 󰖪 Wi-Fi ",
+            "tooltip-format": "{ifname}: {ipaddr}\nLeft-click: Wi-Fi Menu (nmtui)\nRight-click: Toggle Wi-Fi",
+            "on-click": "kitty -e nmtui &",
+            "on-click-right": "bash -c 'if nmcli radio wifi | grep -qx enabled; then nmcli radio wifi off; else nmcli radio wifi on; fi'",
         },
         "battery": {
             "format": " 󰁹 {capacity}% ",
@@ -290,7 +523,15 @@ def _shared_waybar_modules() -> dict:
         },
         "clock": {
             "format": " {:%H:%M · %a %d %b} ",
-            "tooltip-format": "{:%Y-%m-%d}",
+            "tooltip-format": "<tt><small>{calendar}</small></tt>",
+            "calendar": {
+                "mode": "month",
+                "weeks-pos": "right",
+                "format": {
+                    "today": "<span color='#58a6ff'><b><u>{}</u></b></span>",
+                },
+            },
+            "on-click": "/usr/local/bin/bluefire-calendar &",
         },
         "custom/notifications": {
             "format": " 󰂚 ",
@@ -501,15 +742,22 @@ def apply_hyprland_rice(rice: dict) -> list[str]:
     for d in (hypr_dir, waybar_dir, kitty_dir, rofi_dir):
         d.mkdir(parents=True, exist_ok=True)
 
-    # 1. Hyprland theme.lua (gaps, rounding, borders, blur, animations)
-    blur_size = int(h.get("blur_size", 6))
-    blur_passes = int(h.get("blur_passes", 2))
-    bezier_vals = [float(x.strip()) for x in str(h.get("bezier", "0.25, 1, 0.5, 1")).split(",")]
-    if len(bezier_vals) != 4:
-        bezier_vals = [0.25, 1.0, 0.5, 1.0]
-    active_border_lua = _parse_border_lua(str(h.get("active_border", "rgba(007AFFee) rgba(38bdf8ee) 45deg")))
-    inactive_border = str(h.get("inactive_border", "rgba(334155aa)"))
-    hypr_theme = f"""-- Managed live by Blue Fire Theme Hub ({rice.get('id', 'custom')})
+    # 1. Hyprland theme.lua (prefer separate per-theme file from rice directory)
+    rice_dir = pathlib.Path(rice.get("_dir", RICES_DIR / str(rice.get("id", "bluefire-default"))))
+    scale_key = load_active_scale_key()
+    scale_preset = SCALE_PRESETS[scale_key]
+    theme_lua_src = rice_dir / "theme.lua"
+    if theme_lua_src.is_file():
+        hypr_theme = theme_lua_src.read_text(encoding="utf-8")
+    else:
+        blur_size = int(h.get("blur_size", 6))
+        blur_passes = int(h.get("blur_passes", 2))
+        bezier_vals = [float(x.strip()) for x in str(h.get("bezier", "0.25, 1, 0.5, 1")).split(",")]
+        if len(bezier_vals) != 4:
+            bezier_vals = [0.25, 1.0, 0.5, 1.0]
+        active_border_lua = _parse_border_lua(str(h.get("active_border", "rgba(007AFFee) rgba(38bdf8ee) 45deg")))
+        inactive_border = str(h.get("inactive_border", "rgba(334155aa)"))
+        hypr_theme = f"""-- Managed live by Blue Fire Theme Hub ({rice.get('id', 'custom')})
 hl.config({{
     general = {{
         gaps_in = {int(h.get('gaps_in', 5))},
@@ -548,12 +796,18 @@ hl.animation({{ leaf = "global", enabled = true, speed = 5, bezier = "bfcurve" }
 hl.animation({{ leaf = "windows", enabled = true, speed = 5, bezier = "bfcurve", style = "popin 85%" }})
 hl.animation({{ leaf = "workspaces", enabled = true, speed = 5, bezier = "bfcurve", style = "slide" }})
 """
-    (hypr_dir / "theme.lua").write_text(hypr_theme, encoding="utf-8")
+    _write_lf(hypr_dir / "theme.lua", hypr_theme)
 
-    # 2. Waybar config & CSS
-    wb_json, wb_css = _build_waybar_files(h)
-    (waybar_dir / "config.jsonc").write_text(wb_json, encoding="utf-8")
-    (waybar_dir / "style.css").write_text(wb_css, encoding="utf-8")
+    # 2. Waybar config & CSS (prefer separate per-theme waybar.jsonc & waybar.css, scaled cleanly)
+    wb_json_src = rice_dir / "waybar.jsonc"
+    wb_css_src = rice_dir / "waybar.css"
+    if wb_json_src.is_file() and wb_css_src.is_file():
+        wb_json = wb_json_src.read_text(encoding="utf-8")
+        wb_css = wb_css_src.read_text(encoding="utf-8")
+    else:
+        wb_json, wb_css = _build_waybar_files(h)
+    _write_lf(waybar_dir / "config.jsonc", _scale_waybar_config(wb_json, scale_key))
+    _write_lf(waybar_dir / "style.css", _scale_css_font(wb_css, int(scale_preset["waybar_font"])))
 
     # 3. Kitty terminal colors (preserving smart Ctrl+C/Ctrl+V in kitty.conf)
     k_bg = h.get("kitty_bg", "#0f172a")
@@ -634,12 +888,15 @@ element-icon {{
     swaync_dir = cfg / "swaync"
     wofi_dir.mkdir(parents=True, exist_ok=True)
     swaync_dir.mkdir(parents=True, exist_ok=True)
-    (wofi_dir / "style.css").write_text(
+    _write_lf(
+        wofi_dir / "style.css",
         f"""window {{
     margin: 0px;
     border: 2px solid {accent};
     border-radius: {r_rad}px;
     background-color: {r_bg};
+    font-family: "Noto Sans", sans-serif;
+    font-size: {int(scale_preset['wofi_font'])}px;
 }}
 #input {{
     margin: 10px;
@@ -653,9 +910,9 @@ element-icon {{
 #entry {{ padding: 6px 10px; border-radius: {max(6, r_rad - 4)}px; color: {r_fg}; }}
 #entry:selected {{ background-color: {accent}; color: #ffffff; }}
 """,
-        encoding="utf-8",
     )
-    (swaync_dir / "style.css").write_text(
+    _write_lf(
+        swaync_dir / "style.css",
         f"""* {{ font-family: "Noto Sans", sans-serif; color: {r_fg}; }}
 .control-center {{
     background: {r_bg};
@@ -668,23 +925,19 @@ element-icon {{
     border-radius: {max(8, r_rad - 2)}px;
 }}
 """,
-        encoding="utf-8",
     )
     run_cmd(["swaync-client", "-rs"])
 
     # 5. Reload Hyprland + Waybar (strictly single instance) + Wallpaper + Hyprlock live
+    STATE_DIR.mkdir(parents=True, exist_ok=True)
+    _write_lf(STATE_DIR / "active-theme", str(rice.get("id", "bluefire-default")) + "\n")
+
     run_cmd(["hyprctl", "reload"])
-    run_cmd(["pkill", "-9", "-x", "waybar"])
-    time.sleep(0.3)
-    if shutil.which("waybar"):
-        subprocess.Popen(["waybar"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    _restart_waybar()
 
     wp = _pick_wallpaper(rice)
     if wp is not None:
-        state_dir = cfg / "bluefire"
-        state_dir.mkdir(parents=True, exist_ok=True)
-        (state_dir / "active-wallpaper").write_text(str(wp) + "\n", encoding="utf-8")
-        (state_dir / "active-theme").write_text(str(rice.get("id", "bluefire-default")) + "\n", encoding="utf-8")
+        _write_lf(STATE_DIR / "active-wallpaper", str(wp) + "\n")
 
         if shutil.which("swaybg"):
             run_cmd(["pkill", "-9", "-x", "swaybg"])
@@ -871,13 +1124,17 @@ class ThemeHubWindow(QMainWindow):
         title = QLabel(f"Blue Fire Theme Hub — Live {session_name} Rice Swapper")
         title.setObjectName("Title")
         sub = QLabel(
-            f"One-click live transformation across {len(self.rices)} themes (macOS Tahoe, iOS Island, Tokyo Night, Everforest + 5 Hyprland rices)."
+            f"One-click live transformation across {len(self.rices)} separate rice profiles & 5-level global Display/UI Scale."
         )
         sub.setObjectName("Subtitle")
         hdr.addWidget(title)
         hdr.addWidget(sub)
         top.addLayout(hdr)
         top.addStretch()
+
+        wp_btn = QPushButton("Wallpaper Picker (Super+W)")
+        wp_btn.clicked.connect(self.open_wallpaper_picker)
+        top.addWidget(wp_btn)
 
         self.slideshow_btn = QPushButton("Slideshow (60s): OFF")
         self.slideshow_btn.clicked.connect(self.toggle_slideshow)
@@ -889,6 +1146,36 @@ class ThemeHubWindow(QMainWindow):
         restore_btn.clicked.connect(self.restore_default)
         top.addWidget(restore_btn)
         root.addLayout(top)
+
+        # Dedicated 5-Level Global Display & UI Scale bar (Windows 11-style fit)
+        scale_card = QFrame()
+        scale_card.setObjectName("Card")
+        scale_outer = QVBoxLayout(scale_card)
+        scale_outer.setContentsMargins(16, 12, 16, 12)
+        scale_outer.setSpacing(8)
+        scale_hdr = QHBoxLayout()
+        scale_title = QLabel("Display & UI Scale (Global — Windows 11 Fit)")
+        scale_title.setStyleSheet("font-size: 14px; font-weight: 700; color: #f8fafc;")
+        scale_note = QLabel("Updates Hyprland scale.lua, Waybar, Wofi, Kitty & GTK text scaling live and saves for next boot.")
+        scale_note.setObjectName("Subtitle")
+        scale_hdr.addWidget(scale_title)
+        scale_hdr.addStretch()
+        scale_hdr.addWidget(scale_note)
+        scale_outer.addLayout(scale_hdr)
+
+        scale_row = QHBoxLayout()
+        scale_row.setSpacing(8)
+        self.scale_buttons: dict[str, QPushButton] = {}
+        active_scale = load_active_scale_key()
+        for skey, spreset in SCALE_PRESETS.items():
+            btn = QPushButton(spreset["label"])
+            btn.setToolTip(spreset["desc"])
+            btn.setObjectName("PrimaryBtn" if skey == active_scale else "")
+            btn.clicked.connect(lambda _c=False, k=skey: self.on_scale(k))
+            self.scale_buttons[skey] = btn
+            scale_row.addWidget(btn)
+        scale_outer.addLayout(scale_row)
+        root.addWidget(scale_card)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -967,6 +1254,24 @@ class ThemeHubWindow(QMainWindow):
         suffix = f" ({'; '.join(notes)})" if notes else ""
         self.status_label.setText(f"Transformed live to: {rice.get('name')}{suffix}")
 
+    def on_scale(self, scale_key: str) -> None:
+        preset = apply_ui_scale(scale_key)
+        for skey, btn in self.scale_buttons.items():
+            btn.setObjectName("PrimaryBtn" if skey == scale_key else "")
+            btn.style().unpolish(btn)
+            btn.style().polish(btn)
+        self.status_label.setText(f"Applied Display & UI Scale: {preset['label']} (saved to ~/.config/hypr/scale.lua)")
+
+    def open_wallpaper_picker(self) -> None:
+        if pathlib.Path("/usr/local/bin/bluefire-wallpaper-switcher").is_file():
+            subprocess.Popen(
+                ["/usr/local/bin/bluefire-wallpaper-switcher"],
+                start_new_session=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            self.status_label.setText("Opened wallpaper switcher (native repo script or picker).")
+
     def _refresh_slideshow_btn(self) -> None:
         ok, out = run_cmd(["/usr/local/bin/bluefire-slideshow", "--status"], timeout=3)
         is_on = ok and out.strip() == "on"
@@ -996,6 +1301,15 @@ def main() -> int:
             print(f"Theme not found: {target}", file=sys.stderr)
             return 1
         apply_rice_profile(rice, notify=notify)
+        return 0
+
+    if len(sys.argv) >= 3 and sys.argv[1] == "--scale":
+        raw_key = sys.argv[2].strip().lower()
+        if raw_key not in SCALE_ALIASES:
+            print(f"Unknown scale preset: {raw_key} (use xs, sm, md, lg, xl)", file=sys.stderr)
+            return 1
+        notify = "--no-notify" not in sys.argv
+        apply_ui_scale(raw_key, notify=notify)
         return 0
 
     app = QApplication(sys.argv)

@@ -1,6 +1,6 @@
 {
   "id": "ml4w-daily",
-  "order": 7,
+  "order": 10,
   "name": "ML4W Daily Driver",
   "subtitle": "Spacious daily-driver layout with adaptive Material colors, floating top panel & left sidebar dock",
   "changes": "Floating Top Bar + Left Vertical Sidebar Dock + Material Colors + Slideshow",

@@ -1,6 +1,6 @@
 {
   "id": "ios-pill",
-  "order": 3,
+  "order": 6,
   "name": "iOS Dynamic Island Minimal",
   "subtitle": "Centered floating Dynamic Island pill bar, 22px rounded glass cards & bouncy animations",
   "changes": "Centered Top Dynamic Island Pill + 22px Rounding + Bouncy Frosted Glass",

@@ -1,0 +1,60 @@
+* {
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 12px;
+    border: none;
+}
+
+window#waybar {
+    background: rgba(18, 24, 38, 0.72);
+    color: #f5f7fa;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+window#waybar.dock {
+    background: rgba(18, 24, 38, 0.76);
+    border-radius: 18px;
+    border: 1px solid rgba(0, 122, 255, 0.50);
+}
+
+#custom-launcher, #custom-files, #custom-terminal, #custom-wallpaper,
+#custom-themes, #custom-controlcenter, #custom-cleaner, #custom-minimized,
+#tray, #pulseaudio, #network, #battery, #custom-notifications, #clock {
+    color: #f5f7fa;
+    padding: 0 7px;
+    margin: 3px 2px;
+    border-radius: 10px;
+}
+
+window#waybar.dock #custom-launcher,
+window#waybar.dock #custom-files,
+window#waybar.dock #custom-terminal,
+window#waybar.dock #custom-wallpaper,
+window#waybar.dock #custom-themes,
+window#waybar.dock #custom-controlcenter,
+window#waybar.dock #custom-cleaner {
+    background: rgba(255, 255, 255, 0.12);
+    font-size: 16px;
+    padding: 0 12px;
+    margin: 6px 3px;
+    border-radius: 12px;
+}
+
+window#waybar.dock #custom-launcher:hover,
+window#waybar.dock #custom-files:hover,
+window#waybar.dock #custom-terminal:hover,
+window#waybar.dock #custom-wallpaper:hover,
+window#waybar.dock #custom-themes:hover,
+window#waybar.dock #custom-controlcenter:hover,
+window#waybar.dock #custom-cleaner:hover {
+    background: rgba(0, 122, 255, 0.70);
+}
+
+#custom-winmin { background: #febc2e; color: #1f2937; border-radius: 99px; margin: 5px 2px; padding: 0 5px; font-weight: 800; }
+#custom-winmax { background: #28c840; color: #064e3b; border-radius: 99px; margin: 5px 2px; padding: 0 5px; font-weight: 800; }
+#custom-winclose { background: #ff5f57; color: #ffffff; border-radius: 99px; margin: 5px 4px 5px 2px; padding: 0 5px; font-weight: 800; }
+
+#workspaces button { color: #cbd5e1; padding: 0 8px; margin: 6px 2px; border-radius: 10px; background: rgba(255,255,255,0.08); }
+#workspaces button.active { background: #007AFF; color: #ffffff; font-weight: 700; }
+#clock { font-weight: 700; }
+#custom-power { color: #ff6b6b; font-weight: 800; padding: 0 9px; margin-right: 4px; }

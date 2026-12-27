@@ -22,6 +22,7 @@ window#waybar {
 
 #custom-controlcenter,
 #custom-themes,
+#custom-wallpaper,
 #custom-cleaner,
 #custom-terminal,
 #custom-files,
@@ -68,6 +69,7 @@ window#waybar {
 
 #custom-controlcenter:hover,
 #custom-themes:hover,
+#custom-wallpaper:hover,
 #custom-cleaner:hover,
 #custom-terminal:hover,
 #custom-files:hover,

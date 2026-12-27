@@ -22,6 +22,9 @@ fi
 if [ ! -f "$HOME/.config/hypr/plugins.lua" ] && [ -f /etc/skel/.config/hypr/plugins.lua ]; then
     cp -f /etc/skel/.config/hypr/plugins.lua "$HOME/.config/hypr/plugins.lua"
 fi
+if [ ! -f "$HOME/.config/hypr/scale.lua" ] && [ -f /etc/skel/.config/hypr/scale.lua ]; then
+    cp -f /etc/skel/.config/hypr/scale.lua "$HOME/.config/hypr/scale.lua"
+fi
 
 {
     echo "=== Blue Fire Hyprland Session $(date -Is) ==="
@@ -36,6 +39,10 @@ export GDK_BACKEND="wayland,x11"
 export QT_QPA_PLATFORMTHEME=kde
 export MOZ_ENABLE_WAYLAND=1
 export ELECTRON_OZONE_PLATFORM_HINT=auto
+if [ -f "$HOME/.config/bluefire/env.sh" ]; then
+    # shellcheck disable=SC1091
+    source "$HOME/.config/bluefire/env.sh"
+fi
 
 VIRT_TYPE="$(systemd-detect-virt 2>/dev/null || true)"
 case "$VIRT_TYPE" in

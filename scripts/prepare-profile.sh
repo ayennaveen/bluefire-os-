@@ -58,13 +58,17 @@ rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/firewall
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/cups.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/ModemManager.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/brltty.service"
+rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/systemd-time-wait-sync.service"
+rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/sysinit.target.wants/systemd-time-wait-sync.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/network-online.target.wants/systemd-networkd-wait-online.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/network-online.target.wants/NetworkManager-wait-online.service"
+rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/network-online.target.wants/systemd-time-wait-sync.service"
 rm -rf "$PROFILE_DIR/airootfs/etc/systemd/system/getty@tty1.service.d"
 mkdir -p "$PROFILE_DIR/airootfs/etc/systemd/system"
 for masked_svc in \
   NetworkManager-wait-online.service \
   systemd-networkd-wait-online.service \
+  systemd-time-wait-sync.service \
   ModemManager.service \
   brltty.service \
   pcscd.service \
@@ -230,13 +234,11 @@ install_rice_hyde() {
 
 install_rice_ml4w() {
   fetch_git_repo "https://github.com/mylinuxforwork/dotfiles.git" "ml4w-dotfiles" "$RICES_TMP/ml4w-dotfiles"
-  rm -rf "$RICES_TMP/ml4w-dotfiles/share/wallpapers" 2>/dev/null || true
   sync_rice_ref "$RICES_TMP/ml4w-dotfiles" "ml4w-dotfiles"
 }
 
 install_rice_end4() {
   fetch_git_repo "https://github.com/end-4/dots-hyprland.git" "dots-hyprland" "$RICES_TMP/dots-hyprland"
-  rm -rf "$RICES_TMP/dots-hyprland/assets" 2>/dev/null || true
   sync_rice_ref "$RICES_TMP/dots-hyprland" "dots-hyprland"
 }
 
@@ -289,9 +291,9 @@ fi
 sed -i 's/^iso_name=.*/iso_name="bluefire-os"/' "$PROFILE_DIR/profiledef.sh"
 sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' "$PROFILE_DIR/profiledef.sh"
 sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' "$PROFILE_DIR/profiledef.sh"
-sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.5 Live Desktop"/' "$PROFILE_DIR/profiledef.sh"
+sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.5.2 Live Desktop"/' "$PROFILE_DIR/profiledef.sh"
 sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=${IMAGE_TOOL_OPTS}|" "$PROFILE_DIR/profiledef.sh"
-sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-theme-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-hypr-init"]="0:0:755"\n  ["/usr/local/bin/bluefire-hyprland-session"]="0:0:755"\n  ["/usr/local/bin/bluefire-session-switch"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/usr/local/bin/bluefire-emergency-reset"]="0:0:755"\n  ["/usr/local/bin/bluefire-show-desktop"]="0:0:755"\n  ["/usr/local/bin/bluefire-logout"]="0:0:755"\n  ["/usr/local/bin/bluefire-power-menu"]="0:0:755"\n  ["/usr/local/bin/bluefire-slideshow"]="0:0:755"\n  ["/etc/pam.d/hyprlock"]="0:0:644"\n  ["/etc/pam.d/swaylock"]="0:0:644"\n  ["/etc/shadow"]="0:0:400"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
+sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-theme-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-hypr-init"]="0:0:755"\n  ["/usr/local/bin/bluefire-hyprland-session"]="0:0:755"\n  ["/usr/local/bin/bluefire-session-switch"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/usr/local/bin/bluefire-emergency-reset"]="0:0:755"\n  ["/usr/local/bin/bluefire-show-desktop"]="0:0:755"\n  ["/usr/local/bin/bluefire-logout"]="0:0:755"\n  ["/usr/local/bin/bluefire-power-menu"]="0:0:755"\n  ["/usr/local/bin/bluefire-slideshow"]="0:0:755"\n  ["/usr/local/bin/bluefire-calendar"]="0:0:755"\n  ["/usr/local/bin/bluefire-minimize-window"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-switcher"]="0:0:755"\n  ["/usr/local/bin/bluefire-gaming-setup.sh"]="0:0:755"\n  ["/etc/pam.d/hyprlock"]="0:0:644"\n  ["/etc/pam.d/swaylock"]="0:0:644"\n  ["/etc/shadow"]="0:0:400"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
 
 # Pre-build validation checks
 echo "=== Pre-build validation (compression: $COMP_MODE) ==="
@@ -367,8 +369,15 @@ test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-show-desktop"
 test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-logout"
 test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-power-menu"
 test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-slideshow"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-calendar"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-minimize-window"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-wallpaper-switcher"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-gaming-setup.sh"
 test -f "$PROFILE_DIR/airootfs/etc/sddm.conf.d/10-wayland.conf"
-for d in bluefire-logout bluefire-power-menu bluefire-reboot bluefire-shutdown bluefire-slideshow; do
+test -f "$PROFILE_DIR/airootfs/etc/systemd/system.conf.d/10-fast-stop.conf"
+test -L "$PROFILE_DIR/airootfs/etc/systemd/system/systemd-time-wait-sync.service"
+test -f "$PROFILE_DIR/airootfs/etc/skel/.config/hypr/scale.lua"
+for d in bluefire-logout bluefire-power-menu bluefire-reboot bluefire-shutdown bluefire-slideshow bluefire-gaming-setup; do
   test -f "$PROFILE_DIR/airootfs/usr/share/applications/${d}.desktop"
 done
 test -f "$PROFILE_DIR/airootfs/etc/pam.d/hyprlock"
@@ -385,14 +394,18 @@ grep -qF "paste_from_clipboard" "$PROFILE_DIR/airootfs/etc/skel/.config/kitty/ki
 for icon in bluefire-control-center bluefire-glass-studio bluefire-wallpaper-hub bluefire-theme-hub bluefire-layout; do
   test -f "$PROFILE_DIR/airootfs/usr/share/icons/hicolor/scalable/apps/${icon}.svg"
 done
-for cs in HyDECore ML4WMaterial End4Material3 LiquidGlassPrismatic HydraOxygenGlass MacOSTahoe IOSPill TokyoNightStorm EverforestDark; do
+for cs in HyDECore ML4WMaterial End4Material3 LiquidGlassPrismatic HydraOxygenGlass MacOSTahoe IOSPill TokyoNightStorm EverforestDark InkAndPaper OceanNord RetroGruvbox; do
   test -f "$PROFILE_DIR/airootfs/usr/share/color-schemes/${cs}.colors"
 done
-for r in bluefire-default macos-tahoe ios-pill tokyo-night everforest-calm hyde-core ml4w-daily end4-material liquid-glass hydra-glass; do
+for r in bluefire-default ink-paper ocean-nord retro-gruvbox macos-tahoe ios-pill tokyo-night everforest-calm hyde-core ml4w-daily end4-material liquid-glass hydra-glass; do
   test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/profile.json"
   test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/layout.js"
   test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/kwinrc"
+  test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/waybar.jsonc"
+  test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/waybar.css"
+  test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/theme.lua"
   python3 -m json.tool "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/profile.json" >/dev/null
   python3 -m json.tool "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/kwinrc" >/dev/null
+  python3 -m json.tool "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/waybar.jsonc" >/dev/null
 done
 echo "=== Validation passed ==="

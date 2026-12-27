@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Reuse each cloned rice repo's native wallpaper selector when available,
+# with a clean Rofi/Wofi picker over all preserved wallpaper folders as fallback.
+set -u
+
+STATE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/bluefire"
+REFS_DIR="/usr/share/bluefire/rices/refs"
+BLUEFIRE_WP_DIR="/usr/share/wallpapers/BlueFire"
+ACTIVE_THEME="$(cat "$STATE_DIR/active-theme" 2>/dev/null || echo bluefire-default)"
+
+mkdir -p "$STATE_DIR"
+
+apply_wallpaper() {
+    local wp="$1"
+    [ -f "$wp" ] || return 1
+    printf '%s\n' "$wp" > "$STATE_DIR/active-wallpaper"
+
+    if pgrep -x awww-daemon >/dev/null 2>&1 && command -v awww >/dev/null 2>&1; then
+        awww img "$wp" --transition-type grow --transition-duration 0.6 >/dev/null 2>&1 || true
+    elif pgrep -x swww-daemon >/dev/null 2>&1 && command -v swww >/dev/null 2>&1; then
+        swww img "$wp" --transition-type grow --transition-duration 0.6 >/dev/null 2>&1 || true
+    elif command -v swaybg >/dev/null 2>&1; then
+        pkill -9 -x swaybg >/dev/null 2>&1 || true
+        sleep 0.15
+        nohup swaybg -i "$wp" -m fill >>/tmp/bluefire-swaybg.log 2>&1 </dev/null &
+    fi
+
+    local lock_conf="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprlock.conf"
+    if [ -f "$lock_conf" ]; then
+        sed -i "s|^\([[:space:]]*path[[:space:]]*=[[:space:]]*\).*|\1${wp}|" "$lock_conf" || true
+    fi
+
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a "Blue Fire OS" -i bluefire-wallpaper-hub "Wallpaper Updated" "$(basename "$wp")" >/dev/null 2>&1 || true
+    fi
+}
+
+try_native_switcher() {
+    case "$ACTIVE_THEME" in
+        hyde-core)
+            local s="$REFS_DIR/HyDE/Configs/.local/lib/hyde/wallpaper.sh"
+            if [ -f "$s" ] && command -v hyde-shell >/dev/null 2>&1; then
+                bash "$s" -S && return 0
+            fi
+            ;;
+        ml4w-daily)
+            local s="$REFS_DIR/ml4w-dotfiles/dotfiles/.config/ml4w/bin/ml4w-wallpaper"
+            if [ -f "$s" ] && [ -d "$HOME/.config/ml4w" ]; then
+                bash "$s" && return 0
+            fi
+            ;;
+        end4-material)
+            local s="$REFS_DIR/dots-hyprland/dots/.config/quickshell/ii/scripts/colors/switchwall.sh"
+            if [ -f "$s" ] && command -v qs >/dev/null 2>&1; then
+                bash "$s" && return 0
+            fi
+            ;;
+        hydra-glass)
+            local s="$REFS_DIR/Hydra/scripts/random_wall.sh"
+            if [ -f "$s" ] && [ -d "$HOME/Pictures/Wallpapers" ]; then
+                bash "$s" && return 0
+            fi
+            ;;
+    esac
+    return 1
+}
+
+if [ "${1:-}" = "--random" ]; then
+    mapfile -t wps < <(find "$BLUEFIRE_WP_DIR" "$HOME/Pictures/Wallpapers" "$REFS_DIR" \
+        -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) \
+        2>/dev/null | LC_ALL=C sort -u)
+    if [ "${#wps[@]}" -gt 0 ]; then
+        chosen="${wps[$((RANDOM % ${#wps[@]}))]}"
+        apply_wallpaper "$chosen"
+    fi
+    exit 0
+fi
+
+# 1. Try native cloned wallpaper switcher first for themes that ship one
+if [ "${1:-}" != "--picker" ] && try_native_switcher; then
+    exit 0
+fi
+
+# 2. Universal fast picker over BlueFire + preserved cloned rice wallpaper folders
+mapfile -t ALL_WPS < <(
+    find "$BLUEFIRE_WP_DIR" "$HOME/Pictures/Wallpapers" \
+        "$REFS_DIR/ml4w-dotfiles/share/wallpapers" \
+        "$REFS_DIR/dots-hyprland/dots/.config/quickshell/ii/assets/images" \
+        "$REFS_DIR/HyDE" "$REFS_DIR/Hydra" "$REFS_DIR/liquid-glass" \
+        -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) \
+        ! -path '*/icons/*' ! -path '*/.git/*' \
+        2>/dev/null | LC_ALL=C sort -u
+)
+
+if [ "${#ALL_WPS[@]}" -eq 0 ]; then
+    exit 1
+fi
+
+declare -A WP_MAP
+MENU_LINES=""
+for wp in "${ALL_WPS[@]}"; do
+    base="$(basename "$wp")"
+    parent="$(basename "$(dirname "$wp")")"
+    label="${base}  [${parent}]"
+    WP_MAP["$label"]="$wp"
+    MENU_LINES+="${label}"$'\n'
+done
+
+PICKED=""
+if command -v wofi >/dev/null 2>&1; then
+    PICKED="$(printf '%s' "$MENU_LINES" | wofi --dmenu -i -p "Wallpaper (${ACTIVE_THEME})" || true)"
+elif command -v rofi >/dev/null 2>&1; then
+    PICKED="$(printf '%s' "$MENU_LINES" | rofi -dmenu -i -p "Wallpaper (${ACTIVE_THEME})" || true)"
+fi
+
+if [ -n "$PICKED" ] && [ -n "${WP_MAP[$PICKED]:-}" ]; then
+    apply_wallpaper "${WP_MAP[$PICKED]}"
+fi

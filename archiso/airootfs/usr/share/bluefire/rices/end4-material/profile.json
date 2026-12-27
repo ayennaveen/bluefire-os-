@@ -1,6 +1,6 @@
 {
   "id": "end4-material",
-  "order": 8,
+  "order": 11,
   "name": "End-4 Material 3 Shell",
   "subtitle": "Futuristic Material Design 3 Quickshell feel with rounded translucent top pill & bottom overview dock",
   "changes": "Floating Top M3 Pill + Floating Bottom App Pill + Material 3 Palette",
@@ -13,7 +13,7 @@
   "aurorae": "Nordic",
   "accent": "#a8c7fa",
   "wallpaper_mode": "image",
-  "wallpaper_image": "/usr/share/wallpapers/BlueFire/nord.jpg",
+  "wallpaper_image": "/usr/share/wallpapers/BlueFire/rm-rf.jpg",
   "reference_repo": "end-4/dots-hyprland",
   "hypr": {
     "gaps_in": 6,

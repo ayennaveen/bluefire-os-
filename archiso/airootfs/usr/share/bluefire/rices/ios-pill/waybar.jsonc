@@ -1,0 +1,95 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 36,
+  "margin-top": 8,
+  "margin-bottom": 0,
+  "margin-left": 260,
+  "margin-right": 260,
+  "spacing": 6,
+  "modules-left": [
+    "custom/launcher",
+    "hyprland/workspaces",
+    "custom/wallpaper",
+    "custom/minimized"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "custom/winmin",
+    "custom/winmax",
+    "custom/winclose",
+    "network",
+    "pulseaudio",
+    "custom/power"
+  ],
+  "custom/launcher": {
+    "format": "\udb82\udcc7",
+    "tooltip-format": "App Launcher (Tap Super)",
+    "on-click": "pkill wofi || wofi --show drun &"
+  },
+  "hyprland/workspaces": {
+    "format": "{id}",
+    "on-click": "activate",
+    "all-outputs": true
+  },
+  "custom/wallpaper": {
+    "format": "\udb83\ude09",
+    "tooltip-format": "Left-click: Wallpaper Picker (Super+W)\nRight-click: Toggle 60s Slideshow",
+    "on-click": "/usr/local/bin/bluefire-wallpaper-switcher &",
+    "on-click-right": "/usr/local/bin/bluefire-slideshow --toggle &"
+  },
+  "custom/minimized": {
+    "format": "\ud83d\uddd7",
+    "tooltip-format": "Restore / Toggle Minimized Windows (Super+Shift+M)",
+    "on-click": "hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"minimized\")'"
+  },
+  "clock": {
+    "format": " {:%H:%M} ",
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "calendar": {
+      "mode": "month",
+      "weeks-pos": "right",
+      "format": {
+        "today": "<span color='#0a84ff'><b><u>{}</u></b></span>"
+      }
+    },
+    "on-click": "/usr/local/bin/bluefire-calendar &"
+  },
+  "custom/winmin": {
+    "format": " \u2013 ",
+    "tooltip-format": "Minimize Active Window (Super+N)",
+    "on-click": "/usr/local/bin/bluefire-minimize-window"
+  },
+  "custom/winmax": {
+    "format": " \u25a1 ",
+    "tooltip-format": "Maximize / Restore Active Window",
+    "on-click": "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'"
+  },
+  "custom/winclose": {
+    "format": " \u00d7 ",
+    "tooltip-format": "Close Active Window (Alt+F4)",
+    "on-click": "hyprctl dispatch 'hl.dsp.window.close()'"
+  },
+  "network": {
+    "format-wifi": "\udb81\udda9 {essid}",
+    "format-ethernet": "\udb80\ude00 Net",
+    "format-disconnected": "\udb81\uddaa Wi-Fi",
+    "tooltip-format": "{ifname}: {ipaddr}\nLeft-click: Wi-Fi Menu (nmtui)\nRight-click: Toggle Wi-Fi",
+    "on-click": "kitty -e nmtui &",
+    "on-click-right": "bash -c 'if nmcli radio wifi | grep -qx enabled; then nmcli radio wifi off; else nmcli radio wifi on; fi'"
+  },
+  "pulseaudio": {
+    "format": "\udb81\udd7e {volume}%",
+    "format-muted": "\udb81\udd81 Mute",
+    "on-click": "pamixer -t",
+    "on-scroll-up": "pamixer -i 5",
+    "on-scroll-down": "pamixer -d 5"
+  },
+  "custom/power": {
+    "format": " \u23fb ",
+    "tooltip-format": "Power & Logout Menu",
+    "on-click": "bluefire-power-menu &"
+  }
+}

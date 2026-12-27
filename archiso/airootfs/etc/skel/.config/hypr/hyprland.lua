@@ -1,11 +1,7 @@
--- Blue Fire OS v0.5 — Hyprland 0.57+ Configuration
+-- Blue Fire OS v0.5.2 — Hyprland 0.57+ Configuration
 
-hl.monitor({
-    output = "",
-    mode = "preferred",
-    position = "auto",
-    scale = "1",
-})
+local home = os.getenv("HOME")
+dofile(home .. "/.config/hypr/scale.lua")
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
@@ -40,7 +36,6 @@ hl.config({
     },
 })
 
-local home = os.getenv("HOME")
 dofile(home .. "/.config/hypr/theme.lua")
 dofile(home .. "/.config/hypr/vm-fallback.lua")
 dofile(home .. "/.config/hypr/plugins.lua")
@@ -55,13 +50,15 @@ hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd("kitty"))
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("kitty"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd("dolphin"))
 hl.bind(mainMod .. " + D", hl.dsp.exec_cmd("/usr/local/bin/bluefire-show-desktop"))
+hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("/usr/local/bin/bluefire-wallpaper-switcher"))
 
 -- Windows-style Window Controls, Alt+Tab Switcher & Emergency Recovery
 hl.bind("ALT + F4", hl.dsp.window.close())
 hl.bind(mainMod .. " + C", hl.dsp.window.close())
 hl.bind("ALT + Tab", hl.dsp.layout("cyclenext"))
 hl.bind("ALT + SHIFT + Tab", hl.dsp.layout("cycleprev"))
-hl.bind(mainMod .. " + SHIFT + M", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
+hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("/usr/local/bin/bluefire-minimize-window"))
+hl.bind(mainMod .. " + SHIFT + M", hl.dsp.workspace.toggle_special("minimized"))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.workspace.toggle_special("minimized"))
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("/usr/local/bin/bluefire-logout"))
 hl.bind("CTRL + ALT + BackSpace", hl.dsp.exec_cmd("/usr/local/bin/bluefire-emergency-reset"))

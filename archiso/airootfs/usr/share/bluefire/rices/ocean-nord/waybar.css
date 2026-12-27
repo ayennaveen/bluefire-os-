@@ -1,0 +1,59 @@
+* {
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 12px;
+    border: none;
+}
+
+window#waybar {
+    background: transparent;
+    color: #eceff4;
+}
+
+.modules-left, .modules-center, .modules-right {
+    background: rgba(46, 52, 64, 0.92);
+    border: 1px solid rgba(136, 192, 208, 0.45);
+    border-radius: 14px;
+    padding: 0 8px;
+}
+
+#custom-launcher {
+    background: #5e81ac;
+    color: #eceff4;
+    border-radius: 10px;
+    margin: 4px 4px 4px 0;
+    padding: 0 8px;
+    font-weight: 700;
+}
+
+#workspaces button {
+    color: #9aa5b8;
+    font-weight: 700;
+    padding: 0 7px;
+    margin: 4px 1px;
+    border-radius: 9px;
+}
+#workspaces button.active {
+    background: #88c0d0;
+    color: #2e3440;
+    font-weight: 800;
+}
+
+#custom-wallpaper, #custom-themes, #custom-minimized,
+#custom-winmin, #custom-winmax, #custom-winclose,
+#network, #pulseaudio, #clock, #custom-power {
+    color: #d8dee9;
+    padding: 0 6px;
+    margin: 4px 2px;
+    border-radius: 9px;
+}
+
+#clock {
+    background: rgba(94, 129, 172, 0.40);
+    color: #88c0d0;
+    font-weight: 700;
+    padding: 0 10px;
+}
+#window { color: #eceff4; font-weight: 600; padding: 0 10px; }
+#custom-winclose:hover { background: #bf616a; color: #eceff4; }
+#custom-power { background: rgba(191, 97, 106, 0.85); color: #eceff4; font-weight: 700; }
+#custom-power:hover { background: #bf616a; }

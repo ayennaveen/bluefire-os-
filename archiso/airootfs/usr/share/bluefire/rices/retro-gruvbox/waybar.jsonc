@@ -1,0 +1,135 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "margin-top": 0,
+  "margin-bottom": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "spacing": 0,
+  "modules-left": [
+    "custom/launcher",
+    "custom/pl_amber_teal",
+    "hyprland/workspaces",
+    "custom/pl_teal_slate",
+    "custom/wallpaper",
+    "custom/themes",
+    "custom/minimized",
+    "custom/pl_slate_bg"
+  ],
+  "modules-center": [
+    "hyprland/window"
+  ],
+  "modules-right": [
+    "custom/pl_bg_orange",
+    "custom/winmin",
+    "custom/winmax",
+    "custom/winclose",
+    "custom/pl_orange_teal",
+    "network",
+    "pulseaudio",
+    "custom/pl_teal_amber",
+    "clock",
+    "custom/power"
+  ],
+  "custom/launcher": {
+    "format": " \udb82\udcc7 BF ",
+    "tooltip-format": "App Launcher (Tap Super)",
+    "on-click": "pkill wofi || wofi --show drun &"
+  },
+  "custom/pl_amber_teal": {
+    "format": "\ue0b0",
+    "tooltip": false
+  },
+  "hyprland/workspaces": {
+    "format": "{id}",
+    "on-click": "activate",
+    "all-outputs": true
+  },
+  "custom/pl_teal_slate": {
+    "format": "\ue0b0",
+    "tooltip": false
+  },
+  "custom/wallpaper": {
+    "format": " \udb83\ude09 ",
+    "tooltip-format": "Left-click: Wallpaper Picker (Super+W)\nRight-click: Toggle 60s Slideshow",
+    "on-click": "/usr/local/bin/bluefire-wallpaper-switcher &",
+    "on-click-right": "/usr/local/bin/bluefire-slideshow --toggle &"
+  },
+  "custom/themes": {
+    "format": " \udb80\udfd8 Themes ",
+    "tooltip-format": "Blue Fire Theme Hub & Display Scale",
+    "on-click": "bluefire-theme-hub &"
+  },
+  "custom/minimized": {
+    "format": " \ud83d\uddd7 ",
+    "tooltip-format": "Restore / Toggle Minimized Windows (Super+Shift+M)",
+    "on-click": "hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"minimized\")'"
+  },
+  "custom/pl_slate_bg": {
+    "format": "\ue0b0",
+    "tooltip": false
+  },
+  "hyprland/window": {
+    "max-length": 28
+  },
+  "custom/pl_bg_orange": {
+    "format": "\ue0b2",
+    "tooltip": false
+  },
+  "custom/winmin": {
+    "format": " \u2013 ",
+    "tooltip-format": "Minimize Active Window (Super+N)",
+    "on-click": "/usr/local/bin/bluefire-minimize-window"
+  },
+  "custom/winmax": {
+    "format": " \u25a1 ",
+    "tooltip-format": "Maximize / Restore Active Window",
+    "on-click": "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'"
+  },
+  "custom/winclose": {
+    "format": " \u00d7 ",
+    "tooltip-format": "Close Active Window (Alt+F4)",
+    "on-click": "hyprctl dispatch 'hl.dsp.window.close()'"
+  },
+  "custom/pl_orange_teal": {
+    "format": "\ue0b2",
+    "tooltip": false
+  },
+  "network": {
+    "format-wifi": "\udb81\udda9 {essid}",
+    "format-ethernet": "\udb80\ude00 Net",
+    "format-disconnected": "\udb81\uddaa Wi-Fi",
+    "tooltip-format": "{ifname}: {ipaddr}\nLeft-click: Wi-Fi Menu (nmtui)\nRight-click: Toggle Wi-Fi",
+    "on-click": "kitty -e nmtui &",
+    "on-click-right": "bash -c 'if nmcli radio wifi | grep -qx enabled; then nmcli radio wifi off; else nmcli radio wifi on; fi'"
+  },
+  "pulseaudio": {
+    "format": "\udb81\udd7e {volume}%",
+    "format-muted": "\udb81\udd81 Mute",
+    "on-click": "pamixer -t",
+    "on-scroll-up": "pamixer -i 5",
+    "on-scroll-down": "pamixer -d 5"
+  },
+  "custom/pl_teal_amber": {
+    "format": "\ue0b2",
+    "tooltip": false
+  },
+  "clock": {
+    "format": " \udb80\udced {:%H:%M \u00b7 %d %b} ",
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "calendar": {
+      "mode": "month",
+      "weeks-pos": "right",
+      "format": {
+        "today": "<span color='#fabd2f'><b><u>{}</u></b></span>"
+      }
+    },
+    "on-click": "/usr/local/bin/bluefire-calendar &"
+  },
+  "custom/power": {
+    "format": " \u23fb ",
+    "tooltip-format": "Power & Logout Menu",
+    "on-click": "bluefire-power-menu &"
+  }
+}
