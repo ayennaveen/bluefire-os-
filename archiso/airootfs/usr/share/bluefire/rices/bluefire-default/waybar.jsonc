@@ -15,16 +15,12 @@
     "custom/wallpaper",
     "custom/cleaner",
     "custom/terminal",
-    "custom/files",
-    "custom/minimized"
+    "custom/files"
   ],
   "modules-center": [
     "hyprland/window"
   ],
   "modules-right": [
-    "custom/winmin",
-    "custom/winmax",
-    "custom/winclose",
     "tray",
     "pulseaudio",
     "network",
@@ -34,14 +30,9 @@
     "custom/power"
   ],
   "custom/launcher": {
-    "format": " \udb82\udcc7 Apps ",
+    "format": " \udb82\udcc7  Apps ",
     "tooltip-format": "App Launcher (Tap Super)",
     "on-click": "pkill wofi || wofi --show drun &"
-  },
-  "hyprland/workspaces": {
-    "format": "{id}",
-    "on-click": "activate",
-    "all-outputs": true
   },
   "custom/controlcenter": {
     "format": " \u2699 Control ",
@@ -66,7 +57,7 @@
   },
   "custom/terminal": {
     "format": " \udb80\udd8d Term ",
-    "tooltip-format": "Kitty Terminal (Ctrl+C/V ready)",
+    "tooltip-format": "Kitty Terminal",
     "on-click": "kitty &"
   },
   "custom/files": {
@@ -74,28 +65,13 @@
     "tooltip-format": "Dolphin File Manager",
     "on-click": "dolphin &"
   },
-  "custom/minimized": {
-    "format": " \ud83d\uddd7 ",
-    "tooltip-format": "Restore / Toggle Minimized Windows (Super+Shift+M)",
-    "on-click": "hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"minimized\")'"
+  "hyprland/workspaces": {
+    "format": "{id}",
+    "on-click": "activate",
+    "all-outputs": true
   },
   "hyprland/window": {
-    "max-length": 34
-  },
-  "custom/winmin": {
-    "format": " \u2013 ",
-    "tooltip-format": "Minimize Active Window (Super+N)",
-    "on-click": "/usr/local/bin/bluefire-minimize-window"
-  },
-  "custom/winmax": {
-    "format": " \u25a1 ",
-    "tooltip-format": "Maximize / Restore Active Window",
-    "on-click": "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'"
-  },
-  "custom/winclose": {
-    "format": " \u00d7 ",
-    "tooltip-format": "Close Active Window (Alt+F4)",
-    "on-click": "hyprctl dispatch 'hl.dsp.window.close()'"
+    "max-length": 38
   },
   "tray": {
     "icon-size": 15,
@@ -112,8 +88,8 @@
     "format-wifi": "\udb81\udda9 {essid}",
     "format-ethernet": "\udb80\ude00 Net",
     "format-disconnected": "\udb81\uddaa Wi-Fi",
-    "tooltip-format": "{ifname}: {ipaddr}\nLeft-click: Wi-Fi Menu (nmtui)\nRight-click: Toggle Wi-Fi",
-    "on-click": "kitty -e nmtui &",
+    "tooltip-format": "{ifname}: {ipaddr}\nLeft-click: Wi-Fi Menu\nRight-click: Toggle Wi-Fi",
+    "on-click": "/usr/local/bin/bluefire-wifi-menu &",
     "on-click-right": "bash -c 'if nmcli radio wifi | grep -qx enabled; then nmcli radio wifi off; else nmcli radio wifi on; fi'"
   },
   "battery": {
@@ -125,10 +101,21 @@
     "tooltip-format": "<tt><small>{calendar}</small></tt>",
     "calendar": {
       "mode": "month",
+      "mode-mon-col": 3,
       "weeks-pos": "right",
+      "on-scroll": 1,
       "format": {
-        "today": "<span color='#58a6ff'><b><u>{}</u></b></span>"
+        "months": "<span color='#e2e8f0'><b>{}</b></span>",
+        "days": "<span color='#cbd5e1'><b>{}</b></span>",
+        "weeks": "<span color='#94a3b8'><b>W{}</b></span>",
+        "weekdays": "<span color='#38bdf8'><b>{}</b></span>",
+        "today": "<span color='#007AFF'><b><u>{}</u></b></span>"
       }
+    },
+    "actions": {
+      "on-click-right": "mode",
+      "on-scroll-up": "shift_up",
+      "on-scroll-down": "shift_down"
     },
     "on-click": "/usr/local/bin/bluefire-calendar &"
   },
@@ -139,7 +126,7 @@
   },
   "custom/power": {
     "format": " \u23fb ",
-    "tooltip-format": "Power & Logout Menu",
+    "tooltip-format": "Power & Session Menu (Logout / Switch to KDE)",
     "on-click": "bluefire-power-menu &"
   }
 }

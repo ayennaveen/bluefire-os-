@@ -69,6 +69,7 @@ for masked_svc in \
   NetworkManager-wait-online.service \
   systemd-networkd-wait-online.service \
   systemd-time-wait-sync.service \
+  plasmalogin.service \
   ModemManager.service \
   brltty.service \
   pcscd.service \
@@ -293,7 +294,7 @@ sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' "$PROFILE_DIR/profiledef.sh"
 sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' "$PROFILE_DIR/profiledef.sh"
 sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.5.2 Live Desktop"/' "$PROFILE_DIR/profiledef.sh"
 sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=${IMAGE_TOOL_OPTS}|" "$PROFILE_DIR/profiledef.sh"
-sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-theme-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-hypr-init"]="0:0:755"\n  ["/usr/local/bin/bluefire-hyprland-session"]="0:0:755"\n  ["/usr/local/bin/bluefire-session-switch"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/usr/local/bin/bluefire-emergency-reset"]="0:0:755"\n  ["/usr/local/bin/bluefire-show-desktop"]="0:0:755"\n  ["/usr/local/bin/bluefire-logout"]="0:0:755"\n  ["/usr/local/bin/bluefire-power-menu"]="0:0:755"\n  ["/usr/local/bin/bluefire-slideshow"]="0:0:755"\n  ["/usr/local/bin/bluefire-calendar"]="0:0:755"\n  ["/usr/local/bin/bluefire-minimize-window"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-switcher"]="0:0:755"\n  ["/usr/local/bin/bluefire-gaming-setup.sh"]="0:0:755"\n  ["/etc/pam.d/hyprlock"]="0:0:644"\n  ["/etc/pam.d/swaylock"]="0:0:644"\n  ["/etc/shadow"]="0:0:400"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
+sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-theme-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-hypr-init"]="0:0:755"\n  ["/usr/local/bin/bluefire-hyprland-session"]="0:0:755"\n  ["/usr/local/bin/bluefire-session-switch"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/usr/local/bin/bluefire-emergency-reset"]="0:0:755"\n  ["/usr/local/bin/bluefire-show-desktop"]="0:0:755"\n  ["/usr/local/bin/bluefire-logout"]="0:0:755"\n  ["/usr/local/bin/bluefire-power-menu"]="0:0:755"\n  ["/usr/local/bin/bluefire-slideshow"]="0:0:755"\n  ["/usr/local/bin/bluefire-calendar"]="0:0:755"\n  ["/usr/local/bin/bluefire-minimize-window"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-switcher"]="0:0:755"\n  ["/usr/local/bin/bluefire-gaming-setup.sh"]="0:0:755"\n  ["/usr/local/bin/bluefire-wifi-menu"]="0:0:755"\n  ["/etc/pam.d/hyprlock"]="0:0:644"\n  ["/etc/pam.d/swaylock"]="0:0:644"\n  ["/etc/shadow"]="0:0:400"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
 
 # Pre-build validation checks
 echo "=== Pre-build validation (compression: $COMP_MODE) ==="
@@ -360,6 +361,7 @@ test -f "$PROFILE_DIR/airootfs/usr/share/wayland-sessions/bluefire-hyprland.desk
 grep -qxF "plasma-meta" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "plasma-desktop" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "plasma-workspace" "$PROFILE_DIR/packages.x86_64"
+grep -qxF "kwin" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "sddm" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "konsole" "$PROFILE_DIR/packages.x86_64"
 grep -qxF "dolphin" "$PROFILE_DIR/packages.x86_64"
@@ -373,6 +375,8 @@ test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-calendar"
 test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-minimize-window"
 test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-wallpaper-switcher"
 test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-gaming-setup.sh"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-wifi-menu"
+test -L "$PROFILE_DIR/airootfs/etc/systemd/system/plasmalogin.service"
 test -f "$PROFILE_DIR/airootfs/etc/sddm.conf.d/10-wayland.conf"
 test -f "$PROFILE_DIR/airootfs/etc/systemd/system.conf.d/10-fast-stop.conf"
 test -L "$PROFILE_DIR/airootfs/etc/systemd/system/systemd-time-wait-sync.service"

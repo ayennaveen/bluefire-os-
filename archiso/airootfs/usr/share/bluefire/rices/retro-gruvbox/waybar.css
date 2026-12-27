@@ -17,17 +17,12 @@ window#waybar {
 #workspaces button { color: #282828; font-weight: 700; padding: 0 6px; }
 #workspaces button.active { background: #282828; color: #fabd2f; border-radius: 3px; margin: 3px 1px; }
 #custom-pl_teal_slate { background: #3c3836; color: #8ec07c; font-size: 20px; padding: 0; }
-#custom-wallpaper, #custom-themes, #custom-minimized {
-    background: #3c3836; color: #ebdbb2; padding: 0 8px;
-}
+#custom-wallpaper { background: #3c3836; color: #ebdbb2; padding: 0 8px; }
 #custom-pl_slate_bg { background: #282828; color: #3c3836; font-size: 20px; padding: 0; }
 
 #window { color: #ebdbb2; font-weight: 700; }
 
-#custom-pl_bg_orange { background: #282828; color: #fe8019; font-size: 20px; padding: 0; }
-#custom-winmin, #custom-winmax, #custom-winclose { background: #fe8019; color: #1d2021; font-weight: 800; padding: 0 6px; }
-#custom-winclose:hover { background: #fb4934; color: #fbf1c7; }
-#custom-pl_orange_teal { background: #fe8019; color: #8ec07c; font-size: 20px; padding: 0; }
+#custom-pl_bg_teal { background: #282828; color: #8ec07c; font-size: 20px; padding: 0; }
 #network, #pulseaudio { background: #8ec07c; color: #1d2021; font-weight: 700; padding: 0 8px; }
 #custom-pl_teal_amber { background: #8ec07c; color: #fabd2f; font-size: 20px; padding: 0; }
 #clock { background: #fabd2f; color: #1d2021; font-weight: 800; padding: 0 10px; }

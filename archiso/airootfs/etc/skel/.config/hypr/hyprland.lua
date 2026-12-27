@@ -40,6 +40,15 @@ dofile(home .. "/.config/hypr/theme.lua")
 dofile(home .. "/.config/hypr/vm-fallback.lua")
 dofile(home .. "/.config/hypr/plugins.lua")
 
+-- Centered floating window rule for Blue Fire Theme Hub (never clips at 0.85x-1.5x scale)
+hl.window_rule({
+    name = "bluefire-theme-hub-float",
+    match = { title = ".*Blue Fire Theme Hub.*" },
+    float = true,
+    size = "(monitor_w * 0.85) (monitor_h * 0.85)",
+    center = true,
+})
+
 local mainMod = "SUPER"
 
 -- Windows-style App Launcher (tap Super alone -> immediate type-to-search), Terminals & Files

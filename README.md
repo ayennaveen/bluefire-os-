@@ -10,12 +10,13 @@
   - `systemd-time-wait-sync.service` is disabled and masked so offline logins, logouts, shutdowns, and Hyprland ↔ KDE Plasma 6 switches never stall.
   - `/etc/systemd/system.conf.d/10-fast-stop.conf` sets `DefaultTimeoutStopSec=5s` and `DefaultTimeoutStartSec=15s`.
   - SDDM runs `kwin_wayland` (`10-wayland.conf`), and `bluefire-logout` cleanly terminates session helpers (`waybar`, `swaybg`, `swww-daemon`, `awww-daemon`, `swaync`, `bluefire-slideshow`) before exiting.
-- **Single Waybar with Working Wi-Fi, Calendar, Window Controls & Power Everywhere:**
+- **Clean Single Waybar with Dark Wi-Fi Menu, Native Calendars & Power Everywhere:**
   - Strict single-instance `waybar` launch (`flock` + `.done` + `pkill -9 -x waybar`).
-  - **Wi-Fi (`network`):** Left-click opens `kitty -e nmtui`; right-click toggles Wi-Fi radio (`nmcli radio wifi`).
-  - **Calendar (`clock`):** Month hover tooltip + left-click floating PyQt6 calendar popup ([bluefire-calendar](archiso/airootfs/usr/local/bin/bluefire-calendar)).
-  - **Window Controls:** Close (`×`), Maximize (`□`), Minimize (`–` via [bluefire-minimize-window](archiso/airootfs/usr/local/bin/bluefire-minimize-window)), Restore (`🗗` / `Super+Shift+M`), plus `Super+N` to minimize.
-  - **Power & Logout:** Visible `⏻` button on every theme opening [bluefire-power-menu](archiso/airootfs/usr/local/bin/bluefire-power-menu), plus searchable `.desktop` entries for **Logout (Switch to KDE)**, **Power Menu**, **Reboot**, and **Shutdown**.
+  - **Dark Wi-Fi Menu (`network`):** Left-click opens [bluefire-wifi-menu](archiso/airootfs/usr/local/bin/bluefire-wifi-menu) (dark Wofi + `nmcli` picker with signal bars, connected checkmark, password prompt, rescan & toggle); right-click toggles Wi-Fi radio.
+  - **Clean Bars (No Window Dots):** Removed circular red/yellow/green window control buttons from every Waybar config; use native titlebars or `Alt+F4` / `Super+C` / `Super+N`.
+  - **Centered Theme Hub:** [bluefire-theme-hub](archiso/airootfs/usr/local/bin/bluefire-theme-hub) floats centered at `85% × 85%` in Hyprland with responsive layout so controls never clip at `0.85x–1.5x`.
+  - **KDE Plasma 6 Switching:** Explicitly masks `plasmalogin.service` (preventing conflicts with SDDM on Plasma 6.8), verifies `startplasma-wayland` / `kwin_wayland` inside the ISO chroot, and cleans up Hyprland helpers in [bluefire-session-switch](archiso/airootfs/usr/local/bin/bluefire-session-switch) with SDDM `state.conf` pre-selection.
+  - **Native Cloned Rice Styles:** Each cloned GitHub theme (**HyDE**, **ML4W Glass**, **End-4 Material 3**, **Liquid Glass**, **Hydra**) uses its own native Waybar layout, CSS, colors, modules, and built-in Waybar calendar tooltips.
 - **13 Separate Rice Profiles & Native Wallpaper Switchers ([bluefire-theme-hub](archiso/airootfs/usr/local/bin/bluefire-theme-hub)):**
   - Each profile under `usr/share/bluefire/rices/<id>/` ships its own **separate** `waybar.jsonc`, `waybar.css`, `theme.lua`, `profile.json`, and unique paired wallpaper — including **Ink & Paper Rice**, **Deep Ocean / Nord Split**, **Retro Amber / Gruvbox Powerline**, **macOS Tahoe Liquid Glass**, **iOS Dynamic Island Minimal**, **Blue Fire Default**, **Tokyo Night Storm**, **Everforest Calm**, **HyDE Core**, **ML4W Daily**, **End-4 Material 3**, **Liquid Glass Capsule**, and **Hydra Oxygen Glass**.
   - `Super+W` and the Waybar wallpaper button invoke [bluefire-wallpaper-switcher](archiso/airootfs/usr/local/bin/bluefire-wallpaper-switcher) (native cloned repo scripts first, universal Wofi/Rofi picker fallback across preserved repo wallpapers, right-click for 60s slideshow).

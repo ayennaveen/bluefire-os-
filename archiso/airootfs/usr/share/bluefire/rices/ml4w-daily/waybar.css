@@ -1,35 +1,41 @@
-* { font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif; font-size: 12px; border: none; }
+/* Native ML4W Glass 3-island style (mylinuxforwork/dotfiles ml4w-glass) */
+* {
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    border-radius: 0;
+}
+
 window#waybar {
-    background: rgba(22, 24, 34, 0.90);
+    background: transparent;
     color: #ede7f6;
-    border-radius: 14px;
-    border: 1px solid rgba(208, 188, 255, 0.50);
 }
-window#waybar.sidebar {
-    background: rgba(22, 24, 34, 0.92);
-    border-radius: 14px;
-    border: 1px solid rgba(144, 202, 249, 0.45);
+
+.modules-left, .modules-center, .modules-right {
+    background: rgba(24, 26, 38, 0.86);
+    border: 2px solid rgba(208, 188, 255, 0.55);
+    border-radius: 12px;
+    padding: 0 8px;
+    margin: 2px 4px;
+    box-shadow: inset 1px 1px 2px rgba(255, 255, 255, 0.14);
 }
-window#waybar.sidebar #custom-launcher,
-window#waybar.sidebar #custom-files,
-window#waybar.sidebar #custom-terminal,
-window#waybar.sidebar #custom-wallpaper,
-window#waybar.sidebar #custom-themes,
-window#waybar.sidebar #custom-controlcenter,
-window#waybar.sidebar #custom-cleaner,
-window#waybar.sidebar #custom-notifications {
-    font-size: 16px;
-    padding: 8px 0;
-    margin: 3px 6px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.08);
+
+#custom-appmenu {
+    background: linear-gradient(45deg, #d0bcff, #90caf9);
+    color: #161822;
+    font-weight: 800;
+    border-radius: 8px;
+    margin: 4px 6px 4px 0;
+    padding: 0 10px;
 }
-window#waybar.sidebar #custom-launcher { background: #d0bcff; color: #161822; font-weight: 800; margin-top: 8px; }
-window#waybar.sidebar #custom-notifications { margin-bottom: 8px; }
-#workspaces button { color: #9fa8da; padding: 0 7px; margin: 4px 2px; border-radius: 10px; }
+
+#workspaces button { color: #9fa8da; padding: 0 6px; margin: 4px 1px; border-radius: 8px; }
 #workspaces button.active { background: #d0bcff; color: #161822; font-weight: 800; }
-#custom-minimized, #custom-winmin, #custom-winmax, #custom-winclose, #tray, #pulseaudio, #network, #battery, #clock {
-    background: rgba(255, 255, 255, 0.08); color: #ede7f6; border-radius: 10px; margin: 4px 2px; padding: 0 7px;
+#window { color: #cfd8dc; padding: 0 8px; }
+#clock { color: #ede7f6; font-weight: 700; padding: 0 12px; }
+#pulseaudio, #network, #cpu, #memory, #battery, #tray, #custom-notifications {
+    color: #ede7f6;
+    padding: 0 7px;
 }
-#custom-winclose { background: rgba(239, 83, 80, 0.85); color: #ffffff; }
-#custom-power { background: #ef5350; color: #ffffff; font-weight: 800; border-radius: 10px; margin: 4px 6px 4px 2px; padding: 0 9px; }
+#custom-power { color: #ef5350; padding: 0 6px 0 8px; font-weight: 800; }

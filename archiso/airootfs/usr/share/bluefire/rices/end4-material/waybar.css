@@ -1,28 +1,59 @@
-* { font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif; font-size: 12px; border: none; }
+/* Material Design 3 Illogical Impulse bar style (end-4/dots-hyprland) */
+* {
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    border: none;
+}
+
 window#waybar {
-    background: rgba(19, 24, 34, 0.86);
+    background: rgba(19, 22, 31, 0.92);
     color: #e3e8f4;
-    border-radius: 20px;
-    border: 1px solid rgba(168, 199, 250, 0.55);
+    border-bottom: 1px solid rgba(168, 199, 250, 0.18);
 }
-window#waybar.m3dock {
-    background: rgba(24, 31, 46, 0.90);
-    border-radius: 20px;
-    border: 1px solid rgba(196, 238, 208, 0.45);
+
+#custom-launcher {
+    background: rgba(168, 199, 250, 0.18);
+    color: #a8c7fa;
+    border-radius: 999px;
+    margin: 4px 4px 4px 10px;
+    padding: 0 11px;
+    font-size: 14px;
 }
-#workspaces button { color: #9aa0a6; border-radius: 14px; padding: 0 7px; margin: 4px 1px; }
-#workspaces button.active { background: #a8c7fa; color: #0b192c; font-weight: 800; }
-#custom-launcher, #custom-files, #custom-terminal, #custom-wallpaper,
-#custom-themes, #custom-controlcenter, #custom-cleaner, #custom-notifications,
-#custom-minimized, #custom-winmin, #custom-winmax, #custom-winclose,
-#network, #pulseaudio, #clock {
-    background: rgba(168, 199, 250, 0.14);
+
+#window { color: #c4c7c5; padding: 0 8px; }
+
+#cpu, #memory, #clock {
+    background: rgba(30, 36, 48, 0.92);
     color: #e3e8f4;
-    border-radius: 14px;
-    margin: 4px 2px;
+    border-radius: 999px;
+    margin: 4px 3px;
+    padding: 0 11px;
+}
+#clock { color: #c4eed0; font-weight: 700; }
+
+#workspaces {
+    background: rgba(30, 36, 48, 0.92);
+    border-radius: 999px;
+    margin: 4px 4px;
     padding: 0 8px;
 }
-window#waybar.m3dock #custom-launcher { background: #a8c7fa; color: #0b192c; font-weight: 800; }
-#clock { color: #c4eed0; font-weight: 700; padding: 0 12px; }
-#custom-winclose { background: rgba(242, 139, 130, 0.85); color: #202124; font-weight: 800; }
-#custom-power { background: #f28b82; color: #202124; border-radius: 14px; margin: 4px 6px 4px 2px; padding: 0 9px; font-weight: 800; }
+#workspaces button { color: #8e918f; padding: 0 6px; border-radius: 999px; }
+#workspaces button.active { background: #a8c7fa; color: #0b192c; font-weight: 800; padding: 0 10px; }
+
+#pulseaudio, #network, #battery, #tray {
+    background: rgba(30, 36, 48, 0.92);
+    color: #e3e8f4;
+    border-radius: 999px;
+    margin: 4px 2px;
+    padding: 0 9px;
+}
+
+#custom-power {
+    background: rgba(242, 139, 130, 0.22);
+    color: #f28b82;
+    border-radius: 999px;
+    margin: 4px 10px 4px 3px;
+    padding: 0 10px;
+    font-weight: 800;
+}

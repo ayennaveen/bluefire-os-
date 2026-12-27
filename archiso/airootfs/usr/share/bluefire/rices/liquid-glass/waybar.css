@@ -1,22 +1,20 @@
+/* Single refractive bottom capsule (sudarshanmg/liquid-glass) */
 * { font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif; font-size: 12px; border: none; }
 window#waybar {
-    background: rgba(15, 23, 42, 0.64);
+    background: rgba(15, 23, 42, 0.58);
     color: #f0f9ff;
     border-radius: 24px;
     border: 1.5px solid rgba(56, 189, 248, 0.72);
 }
-#custom-launcher, #custom-files, #custom-terminal, #custom-wallpaper, #custom-themes,
-#custom-minimized, #custom-winmin, #custom-winmax, #custom-winclose,
-#network, #pulseaudio, #custom-power {
+#custom-launcher, #network, #pulseaudio, #battery, #custom-power {
     background: rgba(255, 255, 255, 0.11);
     color: #f0f9ff;
     border-radius: 16px;
     margin: 6px 2px;
-    padding: 0 9px;
+    padding: 0 10px;
 }
 #custom-launcher { background: #38bdf8; color: #082f49; font-weight: 800; margin-left: 8px; }
-#clock { font-size: 13px; font-weight: 800; color: #e0f2fe; padding: 0 12px; }
-#workspaces button { color: #bae6fd; border-radius: 14px; padding: 0 6px; margin: 6px 1px; }
+#clock { font-size: 13px; font-weight: 800; color: #e0f2fe; padding: 0 14px; }
+#workspaces button { color: #bae6fd; border-radius: 14px; padding: 0 7px; margin: 6px 1px; }
 #workspaces button.active { background: #818cf8; color: #ffffff; font-weight: 700; }
-#custom-winclose { background: rgba(244, 63, 94, 0.85); color: #ffffff; }
 #custom-power { background: rgba(244, 63, 94, 0.85); color: #ffffff; margin-right: 8px; }

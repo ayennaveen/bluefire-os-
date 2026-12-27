@@ -15,7 +15,7 @@ import sys
 import time
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QIcon
+from PyQt6.QtGui import QGuiApplication, QIcon
 from PyQt6.QtWidgets import (
     QApplication,
     QFrame,
@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (
     QMainWindow,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -480,21 +481,6 @@ def _shared_waybar_modules() -> dict:
             "tooltip-format": "Restore / Toggle Minimized Windows (Super+Shift+M)",
             "on-click": "hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"minimized\")'",
         },
-        "custom/winmin": {
-            "format": " – ",
-            "tooltip-format": "Minimize Active Window (Super+N)",
-            "on-click": "/usr/local/bin/bluefire-minimize-window",
-        },
-        "custom/winmax": {
-            "format": " □ ",
-            "tooltip-format": "Maximize / Restore Active Window",
-            "on-click": "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'",
-        },
-        "custom/winclose": {
-            "format": " × ",
-            "tooltip-format": "Close Active Window (Alt+F4)",
-            "on-click": "hyprctl dispatch 'hl.dsp.window.close()'",
-        },
         "hyprland/workspaces": {
             "format": "{id}",
             "on-click": "activate",
@@ -513,8 +499,8 @@ def _shared_waybar_modules() -> dict:
             "format-wifi": " 󰖩 {essid} ",
             "format-ethernet": " 󰈀 Net ",
             "format-disconnected": " 󰖪 Wi-Fi ",
-            "tooltip-format": "{ifname}: {ipaddr}\nLeft-click: Wi-Fi Menu (nmtui)\nRight-click: Toggle Wi-Fi",
-            "on-click": "kitty -e nmtui &",
+            "tooltip-format": "{ifname}: {ipaddr}\nLeft-click: Dark Wi-Fi Menu\nRight-click: Toggle Wi-Fi",
+            "on-click": "/usr/local/bin/bluefire-wifi-menu &",
             "on-click-right": "bash -c 'if nmcli radio wifi | grep -qx enabled; then nmcli radio wifi off; else nmcli radio wifi on; fi'",
         },
         "battery": {
@@ -569,9 +555,9 @@ def _build_waybar_files(h: dict) -> tuple[str, str]:
             "margin-left": m_side,
             "margin-right": m_side,
             "spacing": 6,
-            "modules-left": ["custom/launcher", "hyprland/window", "custom/minimized"],
+            "modules-left": ["custom/launcher", "hyprland/window"],
             "modules-center": ["clock"],
-            "modules-right": ["custom/winmin", "custom/winmax", "custom/winclose", "tray", "pulseaudio", "network", "battery", "custom/notifications", "custom/power"],
+            "modules-right": ["tray", "pulseaudio", "network", "battery", "custom/notifications", "custom/power"],
             **shared,
         }
         dock = {
@@ -600,9 +586,9 @@ def _build_waybar_files(h: dict) -> tuple[str, str]:
             "margin-left": m_side,
             "margin-right": m_side,
             "spacing": 6,
-            "modules-left": ["custom/launcher", "hyprland/workspaces", "custom/minimized"],
+            "modules-left": ["custom/launcher", "hyprland/workspaces"],
             "modules-center": ["clock"],
-            "modules-right": ["custom/winmin", "custom/winmax", "custom/winclose", "custom/controlcenter", "pulseaudio", "network", "custom/notifications", "custom/power"],
+            "modules-right": ["pulseaudio", "network", "battery", "custom/notifications", "custom/power"],
             **shared,
         }
     else:
@@ -627,7 +613,7 @@ def _build_waybar_files(h: dict) -> tuple[str, str]:
                 "custom/minimized",
             ],
             "modules-center": ["hyprland/window"],
-            "modules-right": ["custom/winmin", "custom/winmax", "custom/winclose", "tray", "pulseaudio", "network", "battery", "clock", "custom/notifications", "custom/power"],
+            "modules-right": ["tray", "pulseaudio", "network", "battery", "clock", "custom/notifications", "custom/power"],
             **shared,
         }
 
@@ -659,9 +645,6 @@ window#waybar {{
 #custom-terminal,
 #custom-files,
 #custom-minimized,
-#custom-winmin,
-#custom-winmax,
-#custom-winclose,
 #pulseaudio,
 #network,
 #battery,
@@ -674,16 +657,6 @@ window#waybar {{
     border-radius: {max(6, radius - 2)}px;
     margin: 4px 2px;
     padding: 0 7px;
-}}
-
-#custom-winclose {{
-    background: rgba(239, 68, 68, 0.80);
-    color: #ffffff;
-    font-weight: 700;
-}}
-
-#custom-winclose:hover {{
-    background: #ef4444;
 }}
 
 #custom-power {{
@@ -1104,7 +1077,21 @@ class ThemeHubWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
         self.setWindowTitle("Blue Fire Theme Hub — Hyprland & Plasma Rice Swapper")
-        self.setMinimumSize(980, 680)
+        self.setMinimumSize(600, 440)
+        target_w, target_h = 1040, 720
+        screen = QGuiApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            target_w = max(600, min(1120, int(avail.width() * 0.85)))
+            target_h = max(440, min(780, int(avail.height() * 0.85)))
+            self.resize(target_w, target_h)
+            self.move(
+                avail.x() + (avail.width() - target_w) // 2,
+                avail.y() + (avail.height() - target_h) // 2,
+            )
+        else:
+            self.resize(target_w, target_h)
+
         icon = QIcon.fromTheme("bluefire-theme-hub")
         if icon.isNull() and os.path.exists(ICON_PATH):
             icon = QIcon(ICON_PATH)
@@ -1115,61 +1102,75 @@ class ThemeHubWindow(QMainWindow):
         central = QWidget()
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
-        root.setContentsMargins(20, 20, 20, 20)
-        root.setSpacing(14)
+        root.setContentsMargins(20, 18, 20, 18)
+        root.setSpacing(12)
 
-        top = QHBoxLayout()
         hdr = QVBoxLayout()
+        hdr.setSpacing(4)
         session_name = "Hyprland" if is_hyprland() else "KDE Plasma"
         title = QLabel(f"Blue Fire Theme Hub — Live {session_name} Rice Swapper")
         title.setObjectName("Title")
+        title.setWordWrap(True)
         sub = QLabel(
-            f"One-click live transformation across {len(self.rices)} separate rice profiles & 5-level global Display/UI Scale."
+            f"One-click transformation across {len(self.rices)} native rice profiles & 5-level global Display/UI Scale."
         )
         sub.setObjectName("Subtitle")
+        sub.setWordWrap(True)
         hdr.addWidget(title)
         hdr.addWidget(sub)
-        top.addLayout(hdr)
-        top.addStretch()
+        root.addLayout(hdr)
 
+        actions_row = QHBoxLayout()
+        actions_row.setSpacing(8)
         wp_btn = QPushButton("Wallpaper Picker (Super+W)")
         wp_btn.clicked.connect(self.open_wallpaper_picker)
-        top.addWidget(wp_btn)
+        actions_row.addWidget(wp_btn)
 
         self.slideshow_btn = QPushButton("Slideshow (60s): OFF")
         self.slideshow_btn.clicked.connect(self.toggle_slideshow)
         self._refresh_slideshow_btn()
-        top.addWidget(self.slideshow_btn)
+        actions_row.addWidget(self.slideshow_btn)
 
-        restore_btn = QPushButton("Restore Blue Fire Default")
+        actions_row.addStretch()
+
+        restore_btn = QPushButton("Restore Default")
         restore_btn.setObjectName("PrimaryBtn")
         restore_btn.clicked.connect(self.restore_default)
-        top.addWidget(restore_btn)
-        root.addLayout(top)
+        actions_row.addWidget(restore_btn)
+        root.addLayout(actions_row)
 
-        # Dedicated 5-Level Global Display & UI Scale bar (Windows 11-style fit)
+        # Dedicated 5-Level Global Display & UI Scale bar (responsive for 0.85x-1.5x)
         scale_card = QFrame()
         scale_card.setObjectName("Card")
         scale_outer = QVBoxLayout(scale_card)
-        scale_outer.setContentsMargins(16, 12, 16, 12)
-        scale_outer.setSpacing(8)
-        scale_hdr = QHBoxLayout()
+        scale_outer.setContentsMargins(14, 10, 14, 10)
+        scale_outer.setSpacing(6)
         scale_title = QLabel("Display & UI Scale (Global — Windows 11 Fit)")
-        scale_title.setStyleSheet("font-size: 14px; font-weight: 700; color: #f8fafc;")
+        scale_title.setStyleSheet("font-size: 13px; font-weight: 700; color: #f8fafc;")
+        scale_title.setWordWrap(True)
         scale_note = QLabel("Updates Hyprland scale.lua, Waybar, Wofi, Kitty & GTK text scaling live and saves for next boot.")
         scale_note.setObjectName("Subtitle")
-        scale_hdr.addWidget(scale_title)
-        scale_hdr.addStretch()
-        scale_hdr.addWidget(scale_note)
-        scale_outer.addLayout(scale_hdr)
+        scale_note.setWordWrap(True)
+        scale_outer.addWidget(scale_title)
+        scale_outer.addWidget(scale_note)
 
+        short_labels = {
+            "xs": "0.85x XS",
+            "sm": "0.95x SM",
+            "md": "1.0x Fit",
+            "lg": "1.25x LG",
+            "xl": "1.5x XL",
+        }
         scale_row = QHBoxLayout()
-        scale_row.setSpacing(8)
+        scale_row.setSpacing(6)
         self.scale_buttons: dict[str, QPushButton] = {}
         active_scale = load_active_scale_key()
         for skey, spreset in SCALE_PRESETS.items():
-            btn = QPushButton(spreset["label"])
-            btn.setToolTip(spreset["desc"])
+            btn = QPushButton(short_labels.get(skey, spreset["label"]))
+            btn.setToolTip(f"{spreset['label']} — {spreset['desc']}")
+            btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            btn.setMinimumWidth(0)
+            btn.setStyleSheet("padding: 7px 6px;")
             btn.setObjectName("PrimaryBtn" if skey == active_scale else "")
             btn.clicked.connect(lambda _c=False, k=skey: self.on_scale(k))
             self.scale_buttons[skey] = btn
@@ -1181,18 +1182,21 @@ class ThemeHubWindow(QMainWindow):
         scroll.setWidgetResizable(True)
         host = QWidget()
         grid = QGridLayout(host)
-        grid.setSpacing(14)
+        grid.setContentsMargins(2, 2, 6, 2)
+        grid.setSpacing(12)
 
+        cols = 2 if target_w >= 820 else 1
         for idx, rice in enumerate(self.rices):
-            grid.addWidget(self._build_card(rice), idx // 2, idx % 2)
+            grid.addWidget(self._build_card(rice), idx // cols, idx % cols)
 
         scroll.setWidget(host)
-        root.addWidget(scroll)
+        root.addWidget(scroll, 1)
 
         self.status_label = QLabel(
             f"Loaded {len(self.rices)} live rice profiles from {RICES_DIR} — auto-backups in {BACKUP_ROOT}"
         )
         self.status_label.setObjectName("Subtitle")
+        self.status_label.setWordWrap(True)
         root.addWidget(self.status_label)
 
     def _build_card(self, rice: dict) -> QFrame:
@@ -1225,6 +1229,7 @@ class ThemeHubWindow(QMainWindow):
 
         changes = QLabel(rice.get("changes", ""))
         changes.setObjectName("ChangesPill")
+        changes.setWordWrap(True)
         changes.setAlignment(Qt.AlignmentFlag.AlignLeft)
         outer.addWidget(changes)
 

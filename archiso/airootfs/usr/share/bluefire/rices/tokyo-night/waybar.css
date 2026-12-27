@@ -7,12 +7,9 @@ window#waybar {
 #custom-launcher { background: #7aa2f7; color: #1a1b26; font-weight: 800; border-radius: 5px; margin: 4px 4px 4px 8px; padding: 0 9px; }
 #workspaces button { color: #565f89; padding: 0 7px; margin: 4px 1px; border-radius: 5px; }
 #workspaces button.active { background: #bb9af7; color: #1a1b26; font-weight: 700; }
-#custom-wallpaper, #custom-themes, #custom-controlcenter, #custom-minimized,
-#custom-winmin, #custom-winmax, #custom-winclose,
-#tray, #pulseaudio, #network, #battery, #clock, #custom-notifications {
-    background: rgba(36, 40, 59, 0.85); color: #c0caf5; border-radius: 5px; margin: 4px 2px; padding: 0 7px;
+#tray, #pulseaudio, #network, #battery, #clock {
+    background: rgba(36, 40, 59, 0.85); color: #c0caf5; border-radius: 5px; margin: 4px 2px; padding: 0 8px;
 }
 #clock { color: #7dcfff; font-weight: 700; }
-#custom-winclose { background: rgba(247, 118, 142, 0.85); color: #1a1b26; font-weight: 700; }
 #custom-power { background: #f7768e; color: #1a1b26; font-weight: 800; border-radius: 5px; margin: 4px 8px 4px 2px; padding: 0 9px; }
 #window { color: #a9b1d6; font-weight: 600; }

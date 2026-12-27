@@ -1,149 +1,104 @@
-[
-  {
-    "name": "m3top",
-    "layer": "top",
-    "position": "top",
-    "height": 34,
-    "margin-top": 6,
-    "margin-left": 180,
-    "margin-right": 180,
-    "spacing": 6,
-    "modules-left": [
-      "hyprland/workspaces",
-      "custom/minimized"
-    ],
-    "modules-center": [
-      "clock"
-    ],
-    "modules-right": [
-      "custom/winmin",
-      "custom/winmax",
-      "custom/winclose",
-      "network",
-      "pulseaudio",
-      "custom/power"
-    ],
-    "hyprland/workspaces": {
-      "format": "{id}",
-      "on-click": "activate",
-      "all-outputs": true
+{
+  "layer": "top",
+  "position": "top",
+  "height": 34,
+  "margin-top": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "spacing": 4,
+  "modules-left": [
+    "custom/launcher",
+    "hyprland/window"
+  ],
+  "modules-center": [
+    "cpu",
+    "memory",
+    "hyprland/workspaces",
+    "clock"
+  ],
+  "modules-right": [
+    "pulseaudio",
+    "network",
+    "battery",
+    "tray",
+    "custom/power"
+  ],
+  "custom/launcher": {
+    "format": "\udb80\udc3b",
+    "tooltip-format": "App Overview",
+    "on-click": "pkill wofi || wofi --show drun &"
+  },
+  "hyprland/window": {
+    "max-length": 30
+  },
+  "cpu": {
+    "format": "\udb83\udee0 {usage}%",
+    "interval": 3
+  },
+  "memory": {
+    "format": "\udb80\udf5b {percentage}%",
+    "interval": 5
+  },
+  "hyprland/workspaces": {
+    "format": "{icon}",
+    "format-icons": {
+      "active": "\udb82\udfaf",
+      "default": "\u2022",
+      "urgent": "!"
     },
-    "custom/minimized": {
-      "format": " \ud83d\uddd7 ",
-      "tooltip-format": "Restore / Toggle Minimized Windows (Super+Shift+M)",
-      "on-click": "hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"minimized\")'"
-    },
-    "clock": {
-      "format": " {:%H:%M \u00b7 %a %d} ",
-      "tooltip-format": "<tt><small>{calendar}</small></tt>",
-      "calendar": {
-        "mode": "month",
-        "weeks-pos": "right",
-        "format": {
-          "today": "<span color='#a8c7fa'><b><u>{}</u></b></span>"
-        }
-      },
-      "on-click": "/usr/local/bin/bluefire-calendar &"
-    },
-    "custom/winmin": {
-      "format": " \u2013 ",
-      "tooltip-format": "Minimize Active Window (Super+N)",
-      "on-click": "/usr/local/bin/bluefire-minimize-window"
-    },
-    "custom/winmax": {
-      "format": " \u25a1 ",
-      "tooltip-format": "Maximize / Restore Active Window",
-      "on-click": "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'"
-    },
-    "custom/winclose": {
-      "format": " \u00d7 ",
-      "tooltip-format": "Close Active Window (Alt+F4)",
-      "on-click": "hyprctl dispatch 'hl.dsp.window.close()'"
-    },
-    "network": {
-      "format-wifi": "\udb81\udda9 {essid}",
-      "format-ethernet": "\udb80\ude00 Net",
-      "format-disconnected": "\udb81\uddaa Wi-Fi",
-      "tooltip-format": "{ifname}: {ipaddr}\nLeft-click: Wi-Fi Menu (nmtui)\nRight-click: Toggle Wi-Fi",
-      "on-click": "kitty -e nmtui &",
-      "on-click-right": "bash -c 'if nmcli radio wifi | grep -qx enabled; then nmcli radio wifi off; else nmcli radio wifi on; fi'"
-    },
-    "pulseaudio": {
-      "format": "\udb81\udd7e {volume}%",
-      "format-muted": "\udb81\udd81 Mute",
-      "on-click": "pamixer -t",
-      "on-scroll-up": "pamixer -i 5",
-      "on-scroll-down": "pamixer -d 5"
-    },
-    "custom/power": {
-      "format": " \u23fb ",
-      "tooltip-format": "Power & Logout Menu",
-      "on-click": "bluefire-power-menu &"
+    "on-click": "activate",
+    "all-outputs": true,
+    "persistent-workspaces": {
+      "*": 5
     }
   },
-  {
-    "name": "m3dock",
-    "layer": "top",
-    "position": "bottom",
-    "height": 40,
-    "margin-bottom": 8,
-    "margin-left": 320,
-    "margin-right": 320,
-    "spacing": 8,
-    "modules-left": [
-      "custom/launcher",
-      "custom/files",
-      "custom/terminal"
-    ],
-    "modules-center": [
-      "custom/wallpaper",
-      "custom/themes"
-    ],
-    "modules-right": [
-      "custom/controlcenter",
-      "custom/cleaner",
-      "custom/notifications"
-    ],
-    "custom/launcher": {
-      "format": "\udb82\udcc7",
-      "tooltip-format": "App Launcher (Tap Super)",
-      "on-click": "pkill wofi || wofi --show drun &"
+  "pulseaudio": {
+    "format": "\udb81\udd7e {volume}%",
+    "format-muted": "\udb81\udd81",
+    "on-click": "pamixer -t"
+  },
+  "network": {
+    "format-wifi": "\udb82\udd28",
+    "format-ethernet": "\udb80\ude00",
+    "format-disconnected": "\udb82\udd2d",
+    "tooltip-format": "{ifname}: {ipaddr}\nLeft-click: Wi-Fi Menu\nRight-click: Toggle Wi-Fi",
+    "on-click": "/usr/local/bin/bluefire-wifi-menu &",
+    "on-click-right": "bash -c 'if nmcli radio wifi | grep -qx enabled; then nmcli radio wifi off; else nmcli radio wifi on; fi'"
+  },
+  "battery": {
+    "format": "\udb80\udc79 {capacity}%",
+    "format-charging": "\udb80\udc84 {capacity}%"
+  },
+  "tray": {
+    "icon-size": 15,
+    "spacing": 6
+  },
+  "clock": {
+    "format": "{:%H:%M \u2022 %a, %d/%m}",
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "calendar": {
+      "mode": "month",
+      "mode-mon-col": 3,
+      "weeks-pos": "right",
+      "on-scroll": 1,
+      "format": {
+        "months": "<span color='#e3e8f4'><b>{}</b></span>",
+        "days": "<span color='#c4c7c5'><b>{}</b></span>",
+        "weeks": "<span color='#747775'><b>W{}</b></span>",
+        "weekdays": "<span color='#c4eed0'><b>{}</b></span>",
+        "today": "<span color='#a8c7fa'><b><u>{}</u></b></span>"
+      }
     },
-    "custom/files": {
-      "format": "\udb80\ude4b",
-      "tooltip-format": "Dolphin File Manager",
-      "on-click": "dolphin &"
-    },
-    "custom/terminal": {
-      "format": "\udb80\udd8d",
-      "tooltip-format": "Kitty Terminal (Ctrl+C/V ready)",
-      "on-click": "kitty &"
-    },
-    "custom/wallpaper": {
-      "format": "\udb83\ude09",
-      "tooltip-format": "Left-click: Wallpaper Picker (Super+W)\nRight-click: Toggle 60s Slideshow",
-      "on-click": "/usr/local/bin/bluefire-wallpaper-switcher &",
-      "on-click-right": "/usr/local/bin/bluefire-slideshow --toggle &"
-    },
-    "custom/themes": {
-      "format": "\udb80\udfd8",
-      "tooltip-format": "Blue Fire Theme Hub & Display Scale",
-      "on-click": "bluefire-theme-hub &"
-    },
-    "custom/controlcenter": {
-      "format": "\u2699",
-      "tooltip-format": "Blue Fire Control Center",
-      "on-click": "bluefire-control-center &"
-    },
-    "custom/cleaner": {
-      "format": "\udb80\udce2",
-      "tooltip-format": "Blue Fire RAM & Cache Cleaner",
-      "on-click": "bluefire-clean &"
-    },
-    "custom/notifications": {
-      "format": "\udb80\udc9a",
-      "tooltip-format": "Notifications",
-      "on-click": "swaync-client -t -sw"
+    "actions": {
+      "on-click-right": "mode",
+      "on-scroll-up": "shift_up",
+      "on-scroll-down": "shift_down",
+      "on-click": "mode"
     }
+  },
+  "custom/power": {
+    "format": "\u23fb",
+    "tooltip-format": "Power & Session Menu (Logout / Switch to KDE)",
+    "on-click": "bluefire-power-menu &"
   }
-]
+}

@@ -27,9 +27,6 @@ window#waybar {
 #custom-terminal,
 #custom-files,
 #custom-minimized,
-#custom-winmin,
-#custom-winmax,
-#custom-winclose,
 #pulseaudio,
 #network,
 #battery,
@@ -42,16 +39,6 @@ window#waybar {
     border-radius: 8px;
     margin: 5px 2px;
     padding: 0 7px;
-}
-
-#custom-winclose {
-    background: rgba(239, 68, 68, 0.78);
-    color: #ffffff;
-    font-weight: 700;
-}
-
-#custom-winclose:hover {
-    background: #ef4444;
 }
 
 #custom-power {
@@ -74,8 +61,6 @@ window#waybar {
 #custom-terminal:hover,
 #custom-files:hover,
 #custom-minimized:hover,
-#custom-winmin:hover,
-#custom-winmax:hover,
 #workspaces button:hover {
     background: rgba(0, 122, 255, 0.35);
     color: #ffffff;

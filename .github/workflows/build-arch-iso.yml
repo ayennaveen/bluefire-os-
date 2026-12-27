@@ -91,8 +91,18 @@ jobs:
           mkdir -p out /tmp/build-logs
           mkarchiso -v -w /tmp/work -o out /tmp/bluefire-profile 2>&1 | tee /tmp/build-logs/mkarchiso.log
           test -s /tmp/work/x86_64/airootfs/usr/lib/hyprland/libhyprbars.so
+          echo "=== Wayland Sessions in ISO chroot ==="
+          ls -la /tmp/work/x86_64/airootfs/usr/share/wayland-sessions/
           test -f /tmp/work/x86_64/airootfs/usr/share/wayland-sessions/bluefire-hyprland.desktop
           test -f /tmp/work/x86_64/airootfs/usr/share/wayland-sessions/plasma.desktop
+          echo "=== plasma.desktop ==="
+          cat /tmp/work/x86_64/airootfs/usr/share/wayland-sessions/plasma.desktop
+          echo "=== Verify Plasma 6 executables ==="
+          arch-chroot /tmp/work/x86_64/airootfs /bin/sh -c 'command -v startplasma-wayland && command -v kwin_wayland'
+          test -x /tmp/work/x86_64/airootfs/usr/bin/startplasma-wayland
+          test -x /tmp/work/x86_64/airootfs/usr/bin/kwin_wayland
+          ls -lh /tmp/work/x86_64/airootfs/usr/bin/startplasma-wayland /tmp/work/x86_64/airootfs/usr/bin/kwin_wayland
+          test -x /tmp/work/x86_64/airootfs/usr/local/bin/bluefire-wifi-menu
           test -f /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
           grep -qF 'Exec=wine start /unix %f' /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
           test -f /tmp/work/x86_64/airootfs/usr/share/icons/Tela-circle-blue-dark/index.theme

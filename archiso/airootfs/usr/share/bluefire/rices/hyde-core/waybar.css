@@ -1,16 +1,28 @@
-* { font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif; font-size: 12px; border: none; }
-window#waybar { background: transparent; color: #c0caf5; }
-#custom-launcher { background: #7aa2f7; color: #11131b; font-weight: 800; border-radius: 4px; padding: 0 9px; }
-#workspaces, #window, #custom-wallpaper, #custom-themes, #custom-terminal, #custom-minimized,
-#custom-winmin, #custom-winmax, #custom-winclose, #tray, #pulseaudio, #network, #clock {
-    background: rgba(17, 19, 27, 0.94);
-    color: #c0caf5;
-    border-radius: 4px;
-    border: 1px solid rgba(122, 162, 247, 0.45);
-    padding: 0 8px;
+/* Native HyDE pill-group bar style (HyDE-Project/HyDE) */
+* {
+    font-family: "JetBrainsMono Nerd Font", "Noto Sans", sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
 }
-#workspaces { padding: 0 3px; }
-#workspaces button { color: #565f89; padding: 0 6px; border-radius: 3px; }
-#workspaces button.active { background: #7aa2f7; color: #11131b; font-weight: 800; }
-#custom-winclose { background: #f7768e; color: #11131b; border-color: #f7768e; font-weight: 800; }
-#custom-power { background: #f7768e; color: #11131b; border-radius: 4px; font-weight: 800; padding: 0 10px; }
+
+window#waybar {
+    background: transparent;
+    color: #c0caf5;
+}
+
+.modules-left, .modules-center, .modules-right {
+    background: rgba(17, 19, 27, 0.94);
+    border-radius: 999px;
+    border: 1px solid rgba(122, 162, 247, 0.35);
+    padding: 0 10px;
+}
+
+#custom-launcher { color: #7aa2f7; font-size: 15px; padding: 0 8px 0 4px; }
+#workspaces button { color: #565f89; padding: 0 6px; margin: 3px 1px; border-radius: 999px; }
+#workspaces button.active { background: #7aa2f7; color: #11131b; font-weight: 800; padding: 0 12px; }
+#window { color: #a9b1d6; padding: 0 8px; }
+#clock { color: #7dcfff; font-weight: 700; padding: 0 10px; }
+#cpu, #pulseaudio, #network, #battery, #tray { color: #c0caf5; padding: 0 7px; }
+#custom-power { color: #f7768e; padding: 0 6px 0 8px; font-size: 14px; }
+#custom-power:hover { color: #ff9e64; }

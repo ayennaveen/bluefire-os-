@@ -1,6 +1,7 @@
 # Core Desktop & Theme Engine
 plasma-meta
 plasma-desktop
+kwin
 sddm
 kvantum
 konsole

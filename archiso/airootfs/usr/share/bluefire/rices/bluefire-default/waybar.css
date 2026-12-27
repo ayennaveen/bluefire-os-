@@ -21,8 +21,7 @@ window#waybar {
 }
 
 #custom-controlcenter, #custom-themes, #custom-wallpaper, #custom-cleaner,
-#custom-terminal, #custom-files, #custom-minimized,
-#custom-winmin, #custom-winmax, #custom-winclose,
+#custom-terminal, #custom-files,
 #pulseaudio, #network, #battery, #clock, #tray, #custom-notifications,
 #workspaces button {
     background: rgba(30, 41, 59, 0.82);
@@ -32,8 +31,6 @@ window#waybar {
     padding: 0 7px;
 }
 
-#custom-winclose { background: rgba(239, 68, 68, 0.78); color: #ffffff; font-weight: 700; }
-#custom-winclose:hover { background: #ef4444; }
 #custom-power {
     background: rgba(220, 38, 38, 0.85);
     color: #ffffff;
@@ -46,7 +43,6 @@ window#waybar {
 
 #custom-controlcenter:hover, #custom-themes:hover, #custom-wallpaper:hover,
 #custom-cleaner:hover, #custom-terminal:hover, #custom-files:hover,
-#custom-minimized:hover, #custom-winmin:hover, #custom-winmax:hover,
 #workspaces button:hover {
     background: rgba(0, 122, 255, 0.35);
     color: #ffffff;

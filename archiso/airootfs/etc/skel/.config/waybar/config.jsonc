@@ -22,9 +22,6 @@
     "hyprland/window"
   ],
   "modules-right": [
-    "custom/winmin",
-    "custom/winmax",
-    "custom/winclose",
     "tray",
     "pulseaudio",
     "network",
@@ -74,21 +71,6 @@
     "tooltip-format": "Restore / Toggle Minimized Windows (Super+Shift+M)",
     "on-click": "hyprctl dispatch 'hl.dsp.workspace.toggle_special(\"minimized\")'"
   },
-  "custom/winmin": {
-    "format": " – ",
-    "tooltip-format": "Minimize Active Window (Super+N)",
-    "on-click": "/usr/local/bin/bluefire-minimize-window"
-  },
-  "custom/winmax": {
-    "format": " □ ",
-    "tooltip-format": "Maximize / Restore Active Window",
-    "on-click": "hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = \"maximized\" })'"
-  },
-  "custom/winclose": {
-    "format": " × ",
-    "tooltip-format": "Close Active Window (Alt+F4)",
-    "on-click": "hyprctl dispatch 'hl.dsp.window.close()'"
-  },
   "hyprland/workspaces": {
     "format": "{id}",
     "on-click": "activate",
@@ -112,8 +94,8 @@
     "format-wifi": " 󰖩 {essid} ",
     "format-ethernet": " 󰈀 Net ",
     "format-disconnected": " 󰖪 Wi-Fi ",
-    "tooltip-format": "{ifname}: {ipaddr}\nLeft-click: Wi-Fi Menu (nmtui)\nRight-click: Toggle Wi-Fi",
-    "on-click": "kitty -e nmtui &",
+    "tooltip-format": "{ifname}: {ipaddr}\nLeft-click: Dark Wi-Fi Menu\nRight-click: Toggle Wi-Fi",
+    "on-click": "/usr/local/bin/bluefire-wifi-menu &",
     "on-click-right": "bash -c 'if nmcli radio wifi | grep -qx enabled; then nmcli radio wifi off; else nmcli radio wifi on; fi'"
   },
   "battery": {
