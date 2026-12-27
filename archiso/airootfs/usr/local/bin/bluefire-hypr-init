@@ -56,15 +56,19 @@ DEFAULT_WP="${SAVED_WP:-$(find /usr/share/wallpapers/BlueFire -maxdepth 1 -type 
 
 # Single lightweight <1s wallpaper loader (swaybg ~15MB RAM; no duplicate wallpaper daemons)
 if [ -n "$DEFAULT_WP" ] && command -v swaybg >/dev/null 2>&1; then
-    pkill -x swaybg >/dev/null 2>&1 || true
-    sleep 0.1
+    pkill -9 -x swaybg >/dev/null 2>&1 || true
+    sleep 0.15
     nohup swaybg -i "$DEFAULT_WP" -m fill >>/tmp/bluefire-swaybg.log 2>&1 </dev/null &
 fi
 
-# Start taskbar (waybar), notifications (swaync), clipboard store, and polkit agent
+# Start taskbar (strictly ONE waybar instance after waiting 0.3s), notifications, clipboard store, and polkit agent
 if command -v waybar >/dev/null 2>&1; then
-    pkill -x waybar >/dev/null 2>&1 || true
+    pkill -9 -x waybar >/dev/null 2>&1 || true
+    sleep 0.3
     nohup waybar >>/tmp/bluefire-waybar.log 2>&1 </dev/null &
+fi
+if [ -f "$HOME/.config/bluefire/slideshow-enabled" ] && [ -x /usr/local/bin/bluefire-slideshow ]; then
+    nohup /usr/local/bin/bluefire-slideshow --start >/dev/null 2>&1 </dev/null &
 fi
 if command -v swaync >/dev/null 2>&1; then
     pgrep -x swaync >/dev/null 2>&1 || nohup swaync >>/tmp/bluefire-swaync.log 2>&1 </dev/null &

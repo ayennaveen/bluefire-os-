@@ -29,7 +29,8 @@
     "network",
     "battery",
     "clock",
-    "custom/notifications"
+    "custom/notifications",
+    "custom/power"
   ],
   "custom/launcher": {
     "format": " 󰣇  Apps ",
@@ -118,5 +119,10 @@
     "format": " 󰂚 ",
     "tooltip": false,
     "on-click": "swaync-client -t -sw"
+  },
+  "custom/power": {
+    "format": " ⏻ ",
+    "tooltip-format": "Power & Logout Menu",
+    "on-click": "bluefire-power-menu &"
   }
 }

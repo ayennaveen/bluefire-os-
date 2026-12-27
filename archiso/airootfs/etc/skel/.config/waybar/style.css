@@ -53,6 +53,19 @@ window#waybar {
     background: #ef4444;
 }
 
+#custom-power {
+    background: rgba(220, 38, 38, 0.85);
+    color: #ffffff;
+    font-weight: 700;
+    border-radius: 8px;
+    margin: 5px 8px 5px 2px;
+    padding: 0 9px;
+}
+
+#custom-power:hover {
+    background: #ef4444;
+}
+
 #custom-controlcenter:hover,
 #custom-themes:hover,
 #custom-cleaner:hover,

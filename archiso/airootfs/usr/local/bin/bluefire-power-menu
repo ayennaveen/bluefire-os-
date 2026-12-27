@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""Blue Fire Power Menu — Logout, Switch to KDE, Lock, Reboot, and Shutdown."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
+    QApplication,
+    QGridLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+STYLE = """
+QWidget {
+    background-color: #0f172a;
+    color: #f8fafc;
+    font-family: "Noto Sans", sans-serif;
+}
+QLabel#Title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #f8fafc;
+}
+QLabel#Subtitle {
+    font-size: 12px;
+    color: #94a3b8;
+}
+QPushButton {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 16px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #f8fafc;
+}
+QPushButton:hover {
+    border-color: #007AFF;
+    background-color: #1d3557;
+}
+QPushButton#Danger:hover {
+    border-color: #ef4444;
+    background-color: #450a0a;
+}
+QPushButton#Primary {
+    background-color: #007AFF;
+    border-color: #007AFF;
+}
+QPushButton#Primary:hover {
+    background-color: #1a88ff;
+}
+"""
+
+
+class PowerMenu(QWidget):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("Blue Fire Power Menu")
+        self.setWindowFlags(
+            Qt.WindowType.Dialog
+            | Qt.WindowType.WindowStaysOnTopHint
+            | Qt.WindowType.FramelessWindowHint
+        )
+        self.setFixedWidth(480)
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(22, 20, 22, 20)
+        root.setSpacing(14)
+
+        title = QLabel("⏻  Blue Fire Power & Session Menu")
+        title.setObjectName("Title")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        sub = QLabel("Choose an action (Esc to cancel)")
+        sub.setObjectName("Subtitle")
+        sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        root.addWidget(title)
+        root.addWidget(sub)
+
+        grid = QGridLayout()
+        grid.setSpacing(10)
+
+        actions = [
+            ("󰍃  Logout\n(Exit to SDDM / Switch to KDE)", ["/usr/local/bin/bluefire-logout"], "Primary"),
+            ("󰒲  Switch to KDE Plasma 6", ["/usr/local/bin/bluefire-session-switch", "plasma"], ""),
+            ("󰌾  Lock Screen", ["hyprlock"], ""),
+            ("󰜉  Reboot", ["systemctl", "reboot"], ""),
+            ("⏻  Shutdown", ["systemctl", "poweroff"], "Danger"),
+            ("󰜺  Cancel", None, ""),
+        ]
+
+        for idx, (label, cmd, obj_name) in enumerate(actions):
+            btn = QPushButton(label)
+            if obj_name:
+                btn.setObjectName(obj_name)
+            btn.setMinimumHeight(62)
+            btn.clicked.connect(lambda _c=False, c=cmd: self._run(c))
+            grid.addWidget(btn, idx // 2, idx % 2)
+
+        root.addLayout(grid)
+
+    def _run(self, cmd: list[str] | None) -> None:
+        self.close()
+        if cmd:
+            subprocess.Popen(
+                cmd,
+                start_new_session=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key.Key_Escape:
+            self.close()
+        else:
+            super().keyPressEvent(event)
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    app.setStyleSheet(STYLE)
+    win = PowerMenu()
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

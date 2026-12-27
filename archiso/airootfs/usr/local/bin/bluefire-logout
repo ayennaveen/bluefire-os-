@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Cleanly stop Hyprland helpers and exit back to SDDM (avoiding frozen X cursor).
+set +e
+
+pkill -x bluefire-slideshow >/dev/null 2>&1 || true
+pkill -f '/usr/local/bin/bluefire-slideshow' >/dev/null 2>&1 || true
+pkill -x waybar >/dev/null 2>&1 || true
+pkill -x swaybg >/dev/null 2>&1 || true
+pkill -x swaync >/dev/null 2>&1 || true
+sleep 0.2
+
+if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+    timeout 2 hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1 || true
+    sleep 0.6
+fi
+
+if [ -n "${XDG_SESSION_ID:-}" ] && command -v loginctl >/dev/null 2>&1; then
+    loginctl terminate-session "$XDG_SESSION_ID" >/dev/null 2>&1 || true
+fi
+
+if pgrep -u "$(id -u)" -x Hyprland >/dev/null 2>&1; then
+    pkill -TERM -u "$(id -u)" -x Hyprland >/dev/null 2>&1 || true
+    sleep 0.5
+    pkill -KILL -u "$(id -u)" -x Hyprland >/dev/null 2>&1 || true
+fi

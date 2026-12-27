@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Power Menu
+Comment=Logout, Switch to KDE Plasma, Lock, Reboot, or Shutdown
+Exec=/usr/local/bin/bluefire-power-menu
+Icon=system-shutdown
+Terminal=false
+Categories=System;
+Keywords=power;logout;reboot;restart;shutdown;lock;kde;

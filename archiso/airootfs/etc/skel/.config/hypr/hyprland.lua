@@ -63,7 +63,7 @@ hl.bind("ALT + Tab", hl.dsp.layout("cyclenext"))
 hl.bind("ALT + SHIFT + Tab", hl.dsp.layout("cycleprev"))
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
 hl.bind(mainMod .. " + SHIFT + R", hl.dsp.workspace.toggle_special("minimized"))
-hl.bind(mainMod .. " + M", hl.dsp.exit())
+hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("/usr/local/bin/bluefire-logout"))
 hl.bind("CTRL + ALT + BackSpace", hl.dsp.exec_cmd("/usr/local/bin/bluefire-emergency-reset"))
 
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
