@@ -1,45 +1,34 @@
-# Blue Fire OS v0.6 (KDE Plasma 6 Edition)
+# Blue Fire OS v0.6.1 (KDE Plasma 6 Animated Edition)
 
 [![Build Blue Fire OS ISO](https://github.com/ayennaveen/bluefire-os-/actions/workflows/build-arch-iso.yml/badge.svg)](https://github.com/ayennaveen/bluefire-os-/actions/workflows/build-arch-iso.yml)
 
-**Blue Fire OS v0.6** is a clean, lightweight, real-hardware daily-driver **Arch Linux (`archiso`)** live desktop distribution powered exclusively by **KDE Plasma 6 (Wayland)** for maximum stability, simplicity, and smaller ISO size.
+**Blue Fire OS v0.6.1** is a sleek, lightweight, real-hardware daily-driver **Arch Linux (`archiso`)** live desktop distribution powered exclusively by **KDE Plasma 6 (Wayland)** with out-of-the-box KWin animations, floating translucent glass dock + top bar, Hyprland-style keyboard shortcuts, and 1-click GPU/gaming setup.
 
-## What's New in v0.6
+## What's New in v0.6.1
 
-- **Pure KDE Plasma 6 (Wayland) — Hyprland Completely Removed:**
-  - Removed `hyprland`, `waybar`, `wofi`, `rofi`, `kitty`, `swaync`, `swaybg`, `awww`, `hyprpaper`, `hyprlock`, `wl-clipboard`, `cliphist`, `brightnessctl`, `pamixer`, `playerctl`, `grim`, `slurp`, `xdg-desktop-portal-hyprland`, `qt5-wayland`, `hyprbars` CI compilation, `bluefire-theme-hub`, and all cloned Hyprland rice repos.
-  - Complete KDE Plasma 6 stack: `plasma-meta`, `plasma-desktop`, `plasma-workspace`, `kwin`, `sddm`, `sddm-kcm`, `konsole`, `dolphin`, `kate`, `ark`, `spectacle`, `plasma-nm`, `plasma-pa`, `plasma-systemmonitor`, `powerdevil`, `xdg-desktop-portal-kde`, `qt6-wayland`, and `networkmanager`.
-- **Clean SDDM Wayland Greeter & Fast Offline Boot/Logout:**
-  - SDDM runs `kwin_wayland` (`10-wayland.conf`) with **`plasma.desktop`** as the sole Wayland session and default selection (`/var/lib/sddm/state.conf`).
-  - `systemd-time-wait-sync.service` and `plasmalogin.service` are disabled/masked to prevent offline hangs or display-manager conflicts.
-  - `/etc/systemd/system.conf.d/10-fast-stop.conf` enforces `DefaultTimeoutStopSec=5s` and `DefaultTimeoutStartSec=15s`.
-  - [bluefire-logout](archiso/airootfs/usr/local/bin/bluefire-logout) and [bluefire-power-menu](archiso/airootfs/usr/local/bin/bluefire-power-menu) provide clean KDE Plasma 6 logout, lock (`loginctl lock-session`), reboot, and shutdown.
-- **1-Click Gaming & GPU Driver Setup (0 MB ISO Bloat):**
-  - Search **Blue Fire Gaming & Driver Setup** in the KDE Start Menu ([bluefire-gaming-setup.desktop](archiso/airootfs/usr/share/applications/bluefire-gaming-setup.desktop) → runs [bluefire-gaming-setup.sh](archiso/airootfs/usr/local/bin/bluefire-gaming-setup.sh) inside `konsole`).
-  - Auto-detects NVIDIA vs. Intel/AMD GPUs, enables `[multilib]`, installs Vulkan/Lutris/GameMode drivers, and runs `pacman -Sc --noconfirm` to protect 20 GB partitions.
+- **Snappy KWin Smooth & Hyprland-Style Animations (`kwinrc`):**
+  - OpenGL / `GLCore=true`, `AnimationSpeed=3`, `LatencyPolicy=Low`, `AnimationDurationFactor=0.75`.
+  - Enabled effects: **Slide** (4 virtual desktops), **Glide** (`220ms`), **Magic Lamp** (`200ms` minimize), **Blur** + **Contrast**, **Fade**, **Maximize**, **Window Aperture**, and **Overview** (`Meta+W` / `Meta+Tab`); **Wobbly Windows** disabled for a clean modern look.
+  - Centered window placement with `BorderlessMaximizedWindows=false`.
+- **Modern Floating Dock + Translucent Top Bar Layout:**
+  - **Floating Bottom Dock (`54px`, `fit`, centered):** Application Launcher, Dolphin, Konsole, System Settings, Blue Fire Gaming & Driver Setup, Blue Fire Control Center, and Firefox.
+  - **Slim Floating Top Status Bar (`32px`, translucent):** Workspaces Pager (4 desktops), Active Window switcher, Clock/Calendar, System Tray (Wi-Fi, Audio, Battery), and Power/Logout.
+  - **Breeze Dark + `#38bdf8` Blue Fire Accent + Translucent Blurred Konsole** (`BlueFire.profile`, `Blur=true`, `Opacity=0.88`, `JetBrainsMono Nerd Font`).
+- **Hyprland-Style & Windows-Familiar Shortcuts (`kglobalshortcutsrc`):**
+  - `Meta+Return` — Konsole
+  - `Meta+E` — Dolphin (File Manager)
+  - `Meta+Q` / `Alt+F4` — Close Window
+  - `Meta+Space` / `Alt+Space` — KRunner Search (`Meta` tap opens Application Launcher)
+  - `Meta+W` / `Meta+Tab` — Desktop Overview (all windows & workspaces)
+  - `Meta+1..4` — Switch Virtual Desktop 1..4 (smooth KWin Slide animation)
+  - `Meta+D` — Show Desktop · `Meta+V` — Clipboard History · `Meta+Shift+S` — Screenshot · `Ctrl+Shift+Esc` — System Monitor · `Meta+.` — Emoji Selector
 
-## Core Desktop & Apps
+## Core Platform (v0.6)
 
-- **Theme, Icons & Wallpapers:** **Nordic KDE** (`#007AFF` blue accent), **Tela Circle Blue Dark**, KWin blur, Automatic Night Light, **13 curated wallpapers** in `/usr/share/wallpapers/BlueFire/`, **Smart Video Wallpaper Reborn**, and **Glassy System Monitor**.
-- **Blue Fire Customization Tools:**
-  - [bluefire-control-center](archiso/airootfs/usr/local/bin/bluefire-control-center) — unified dashboard
-  - [bluefire-glass-studio](archiso/airootfs/usr/local/bin/bluefire-glass-studio) & [bluefire-glass-toggle](archiso/airootfs/usr/local/bin/bluefire-glass-toggle) — KWin blur & opacity controls
-  - [bluefire-wallpaper-hub](archiso/airootfs/usr/local/bin/bluefire-wallpaper-hub) — image & `.mp4`/`.webm` desktop/lock-screen wallpaper picker
-  - [bluefire-layout](archiso/airootfs/usr/local/bin/bluefire-layout) — live taskbar switcher (**Windows 10**, **Windows 11**, **macOS Dock**)
-  - [bluefire-clean](archiso/airootfs/usr/local/bin/bluefire-clean) & [bluefire-apps](archiso/airootfs/usr/local/bin/bluefire-apps) — one-click RAM/cache cleaner & app installer
-- **Windows `.exe` / `.msi` Compatibility:** `wine-staging`, `winetricks`, `wine-mono`, `wine-gecko`, `lib32-vkd3d`, `protontricks`, and Dolphin MIME associations (`mimeapps.list`).
-- **Base & Performance:** Arch Linux `releng` `archiso` profile with `[multilib]`, `zstd -15` SquashFS compression, `copytoram=n`, `zram-generator` (`ram / 2`, `zstd`), `earlyoom`, `cava`, `firefox` (uBlock Origin policy), `vlc`, `kdeconnect`, `okular`, `gwenview`, `filelight`, `partitionmanager`, `isoimagewriter`, `fastfetch`, `yt-dlp`, `ffmpeg`, `7zip`, `unrar`, `discover`, `flatpak`, `pipewire`/`wireplumber`.
-
-## Windows-Familiar Shortcuts
-
-- `Meta+E` — Dolphin (File Manager)
-- `Meta+D` — Show Desktop
-- `Meta+V` — Klipper Clipboard History
-- `Meta+Shift+S` — Spectacle Rectangular Screenshot
-- `Ctrl+Shift+Esc` — Plasma System Monitor
-- `Alt+Space` — KRunner (Spotlight-style search)
-- `Meta+.` — Emoji Selector
-- `Meta+Arrow` — Window snapping/tiling
+- **Pure KDE Plasma 6 (Wayland):** `hyprland`, `waybar`, `wofi`, `rofi`, `kitty`, `swaync`, `swaybg`, `awww`, `hyprpaper`, `hyprlock`, `bluefire-theme-hub`, and cloned Hyprland rices are completely removed. Only `plasma.desktop` exists in `/usr/share/wayland-sessions/`.
+- **Clean SDDM Wayland Greeter & Zero Offline Hangs:** `sddm` (`kwin_wayland` greeter) + `NetworkManager` enabled; `systemd-time-wait-sync.service` and `plasmalogin.service` masked; `/etc/systemd/system.conf.d/10-fast-stop.conf` (`DefaultTimeoutStopSec=5s`, `DefaultTimeoutStartSec=15s`).
+- **1-Click Gaming & GPU Driver Setup (0 MB ISO Bloat):** Search **Blue Fire Gaming & Driver Setup** in the Start Menu (`konsole -e /usr/local/bin/bluefire-gaming-setup.sh`) — auto-detects NVIDIA vs. Intel/AMD, enables `[multilib]`, installs Vulkan/Lutris/GameMode, and runs `pacman -Sc --noconfirm` for 20 GB partition safety.
+- **Blue Fire Tools & Media:** `bluefire-control-center`, `bluefire-glass-studio`, `bluefire-glass-toggle`, `bluefire-wallpaper-hub` (+ Smart Video Wallpaper Reborn), `bluefire-layout`, `bluefire-clean`, `bluefire-apps`, `bluefire-logout`, `bluefire-power-menu`, **Tela Circle Blue Dark** icons, **Glassy System Monitor**, **13 curated wallpapers**, **Wine/Proton** `.exe`/`.msi` support, **ZRAM** (`zstd`), **`earlyoom`**, **`cava`**, and **`zstd -15`** SquashFS (`copytoram=n`).
 
 ## Live Credentials
 

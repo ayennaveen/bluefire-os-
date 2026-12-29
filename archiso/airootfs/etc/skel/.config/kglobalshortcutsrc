@@ -1,14 +1,26 @@
 [kwin]
+Overview=Meta+W\tMeta+Tab,Meta+W,Toggle Overview
 Show Desktop=Meta+D,Meta+D,Peek at Desktop
+Switch to Desktop 1=Meta+1,Ctrl+F1,Switch to Desktop 1
+Switch to Desktop 2=Meta+2,Ctrl+F2,Switch to Desktop 2
+Switch to Desktop 3=Meta+3,Ctrl+F3,Switch to Desktop 3
+Switch to Desktop 4=Meta+4,Ctrl+F4,Switch to Desktop 4
+Window Close=Meta+Q\tAlt+F4,Alt+F4,Close Window
 
 [org.kde.klipper]
 show-on-mouse-pos=Meta+V,Meta+V,Show Clipboard Items at Mouse Position
 
+[plasmashell]
+activate application launcher=Meta\tAlt+F1,Meta\tAlt+F1,Activate Application Launcher
+
 [services][org.kde.dolphin.desktop]
 _launch=Meta+E
 
+[services][org.kde.konsole.desktop]
+_launch=Meta+Return
+
 [services][org.kde.krunner.desktop]
-_launch=Alt+Space\tAlt+F2\tSearch
+_launch=Meta+Space\tAlt+Space\tAlt+F2\tSearch
 
 [services][org.kde.plasma-systemmonitor.desktop]
 _launch=Ctrl+Shift+Esc

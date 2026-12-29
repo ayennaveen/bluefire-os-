@@ -152,7 +152,7 @@ def read_os_banner() -> str:
                 return line.split("=", 1)[1].strip().strip('"')
     except Exception:
         pass
-    return "Blue Fire OS 0.6 (KDE Plasma 6)"
+    return "Blue Fire OS 0.6.1 (KDE Plasma 6)"
 
 
 class ControlCenterWindow(QMainWindow):

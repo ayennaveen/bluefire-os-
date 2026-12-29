@@ -21,26 +21,43 @@ for _ in $(seq 1 15); do
     sleep 1
 done
 
-# Apply Nordic desktop, color scheme, Kvantum, Aurorae, electric-blue accent, and Tela Circle Blue Dark icons
-plasma-apply-desktoptheme Nordic >/dev/null 2>&1 || true
-plasma-apply-colorscheme Nordic >/dev/null 2>&1 || true
-plasma-apply-colorscheme --accent-color "#007AFF" >/dev/null 2>&1 || true
-kvantummanager --set Nordic >/dev/null 2>&1 || true
-kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle kvantum
+# Apply BreezeDark theme, Blue Fire cyan accent (#38bdf8), translucent Plasma style, and Tela icons
+plasma-apply-desktoptheme breeze-dark >/dev/null 2>&1 || true
+plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true
+plasma-apply-colorscheme --accent-color "#38bdf8" >/dev/null 2>&1 || true
+kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
 kwriteconfig6 --file kdeglobals --group Icons --key Theme Tela-circle-blue-dark
 if [ -x /usr/lib/plasma-changeicons ]; then
     /usr/lib/plasma-changeicons Tela-circle-blue-dark >/dev/null 2>&1 || true
 fi
-if [ -x /usr/lib/plasma-apply-aurorae ]; then
-    /usr/lib/plasma-apply-aurorae __aurorae__svg__Nordic >/dev/null 2>&1 || true
-fi
 
-# Ensure KWin blur and Automatic Night Light are enabled
-kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true
+# Configure KWin compositor, 4 virtual desktops, smooth Hyprland-style animations, blur, and Night Light
+kwriteconfig6 --file kwinrc --group Compositing --key Backend OpenGL
+kwriteconfig6 --file kwinrc --group Compositing --key Enabled true
+kwriteconfig6 --file kwinrc --group Compositing --key GLCore true
+kwriteconfig6 --file kwinrc --group Compositing --key AnimationSpeed 3
+kwriteconfig6 --file kwinrc --group Compositing --key LatencyPolicy Low
+kwriteconfig6 --file kwinrc --group KDE --key AnimationDurationFactor 0.75
+kwriteconfig6 --file kwinrc --group Desktops --key Number 4
+kwriteconfig6 --file kwinrc --group Desktops --key Rows 1
+kwriteconfig6 --file kwinrc --group Effect-Glide --key Duration 220
+kwriteconfig6 --file kwinrc --group Effect-MagicLamp --key AnimationDuration 200
+kwriteconfig6 --file kwinrc --group Effect-blur --key BlurStrength 10
+kwriteconfig6 --file kwinrc --group Effect-blur --key NoiseStrength 4
+kwriteconfig6 --file kwinrc --group Effect-slide --key HorizontalGap 45
+kwriteconfig6 --file kwinrc --group Effect-slide --key VerticalGap 20
+kwriteconfig6 --file kwinrc --group Windows --key BorderlessMaximizedWindows false
+kwriteconfig6 --file kwinrc --group Windows --key Placement Centered
 kwriteconfig6 --file kwinrc --group NightColor --key Active true
 kwriteconfig6 --file kwinrc --group NightColor --key Mode DarkLight
 kwriteconfig6 --file kwinrc --group NightColor --key NightTemperature 4500
-qdbus6 org.kde.KWin /Effects loadEffect blur >/dev/null 2>&1 || true
+
+for eff in slide glide magiclamp blur contrast kwin4_effect_fade kwin4_effect_maximize kwin4_effect_windowaperture overview; do
+    kwriteconfig6 --file kwinrc --group Plugins --key "${eff}Enabled" true
+    qdbus6 org.kde.KWin /Effects loadEffect "$eff" >/dev/null 2>&1 || true
+done
+kwriteconfig6 --file kwinrc --group Plugins --key wobblywindowsEnabled false
+qdbus6 org.kde.KWin /Effects unloadEffect wobblywindows >/dev/null 2>&1 || true
 qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 
 # Apply the first custom wallpaper from /usr/share/wallpapers/BlueFire/
@@ -49,10 +66,55 @@ if [ -n "$DEFAULT_WALLPAPER" ]; then
     plasma-apply-wallpaperimage "$DEFAULT_WALLPAPER" >/dev/null 2>&1 || true
 fi
 
-# Boot into Windows 10 taskbar layout by default (toggleable anytime with bluefire-layout)
-if [ -x /usr/local/bin/bluefire-layout ]; then
-    /usr/local/bin/bluefire-layout --win10 --quiet >/dev/null 2>&1 || true
-fi
+# Build modern dual floating glass layout: slim floating top bar + centered floating bottom dock
+qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
+var existing = panels();
+for (var i = 0; i < existing.length; i++) {
+    existing[i].remove();
+}
+
+var topbar = new Panel;
+topbar.location = "top";
+topbar.floating = true;
+topbar.lengthMode = "fill";
+topbar.alignment = "center";
+topbar.hiding = "none";
+topbar.height = 32;
+topbar.opacity = "translucent";
+topbar.addWidget("org.kde.plasma.pager");
+topbar.addWidget("org.kde.plasma.windowlist");
+var s1 = topbar.addWidget("org.kde.plasma.panelspacer");
+s1.currentConfigGroup = ["General"];
+s1.writeConfig("expanding", true);
+topbar.addWidget("org.kde.plasma.digitalclock");
+var s2 = topbar.addWidget("org.kde.plasma.panelspacer");
+s2.currentConfigGroup = ["General"];
+s2.writeConfig("expanding", true);
+topbar.addWidget("org.kde.plasma.systemtray");
+topbar.addWidget("org.kde.plasma.lock_logout");
+
+var dock = new Panel;
+dock.location = "bottom";
+dock.floating = true;
+dock.lengthMode = "fit";
+dock.alignment = "center";
+dock.hiding = "none";
+dock.height = 54;
+dock.opacity = "translucent";
+dock.addWidget("org.kde.plasma.kickoff");
+var tasks = dock.addWidget("org.kde.plasma.icontasks");
+tasks.currentConfigGroup = ["General"];
+tasks.writeConfig("fill", false);
+tasks.writeConfig("iconSpacing", 1);
+tasks.writeConfig("launchers", [
+    "applications:org.kde.dolphin.desktop",
+    "applications:org.kde.konsole.desktop",
+    "applications:systemsettings.desktop",
+    "applications:bluefire-gaming-setup.desktop",
+    "applications:bluefire-control-center.desktop",
+    "applications:firefox.desktop"
+]);
+' >/dev/null 2>&1 || true
 
 touch "$MARKER"
 rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/bluefire-desktop-setup.desktop"

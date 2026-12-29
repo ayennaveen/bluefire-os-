@@ -37,7 +37,7 @@ jobs:
           pacman -Sy --noconfirm archlinux-keyring
           pacman -Syu --noconfirm archiso git python
 
-      - name: Prepare Blue Fire OS v0.6 (KDE Plasma 6) archiso profile
+      - name: Prepare Blue Fire OS v0.6.1 (KDE Plasma 6 Animated) archiso profile
         run: |
           set -euo pipefail
           rm -rf out

@@ -1,2 +1,10 @@
 [Theme]
-name=Nordic
+name=breeze-dark
+
+[PlasmaViews][Panel 1]
+floating=1
+panelOpacity=2
+
+[PlasmaViews][Panel 2]
+floating=1
+panelOpacity=2

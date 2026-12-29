@@ -1,6 +1,6 @@
 [General]
-ColorScheme=Nordic
-AccentColor=0,122,255
+ColorScheme=BreezeDark
+AccentColor=56,189,248
 accentColorFromWallpaper=false
 
 [Icons]
@@ -8,4 +8,4 @@ Theme=Tela-circle-blue-dark
 
 [KDE]
 LookAndFeelPackage=org.kde.breezedark.desktop
-widgetStyle=kvantum
+widgetStyle=Breeze
