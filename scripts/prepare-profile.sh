@@ -14,7 +14,7 @@ PKG_CACHE="${BLUEFIRE_PKG_CACHE:-}"
 cd "$REPO_DIR"
 df -h
 
-rm -rf "$PROFILE_DIR" "$WORK_DIR" "$BUILD_LOGS" /tmp/nordic-kde /tmp/nordic /tmp/smart-video-wallpaper /tmp/glassy-monitor /tmp/rices
+rm -rf "$PROFILE_DIR" "$WORK_DIR" "$BUILD_LOGS" /tmp/nordic-kde /tmp/nordic /tmp/smart-video-wallpaper /tmp/glassy-monitor
 mkdir -p "$BUILD_LOGS"
 cp -r /usr/share/archiso/configs/releng "$PROFILE_DIR"
 
@@ -48,7 +48,7 @@ while IFS= read -r pkg || [ -n "$pkg" ]; do
   fi
 done < archiso/packages.add
 
-# Disable/mask wait-online, tty1 auto-getty race, & heavy/unneeded background daemons
+# Disable/mask wait-online, tty1 auto-getty race, plasmalogin conflict, & unneeded background daemons
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/systemd-networkd-wait-online.service"
 rm -f "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager-wait-online.service"
@@ -77,7 +77,7 @@ for masked_svc in \
   ln -sf /dev/null "$PROFILE_DIR/airootfs/etc/systemd/system/$masked_svc"
 done
 
-# Disable copytoram=auto so Live ISO streams on demand instead of pinning 3.3GB into RAM
+# Disable copytoram=auto so Live ISO streams on demand instead of pinning SquashFS into RAM
 for entry in "$PROFILE_DIR"/efiboot/loader/entries/*.conf; do
   [ -f "$entry" ] || continue
   if grep -q '^options ' "$entry" && ! grep -q 'copytoram=' "$entry"; then
@@ -100,6 +100,14 @@ cp -a archiso/airootfs/. "$PROFILE_DIR/airootfs/"
 mkdir -p "$PROFILE_DIR/airootfs/usr/share/bluefire"
 cp -f archiso/airootfs/etc/os-release "$PROFILE_DIR/airootfs/usr/share/bluefire/os-release"
 rm -f "$PROFILE_DIR/airootfs/usr/lib/os-release"
+
+# Pre-select Plasma (Wayland) as the default SDDM session for user bluefire
+mkdir -p "$PROFILE_DIR/airootfs/var/lib/sddm"
+cat <<'EOF' > "$PROFILE_DIR/airootfs/var/lib/sddm/state.conf"
+[Last]
+User=bluefire
+Session=/usr/share/wayland-sessions/plasma.desktop
+EOF
 
 fetch_git_repo() {
   local url="$1"
@@ -183,7 +191,7 @@ cp -f /tmp/nordic/kde/konsole/Nordic.colorscheme "$PROFILE_DIR/airootfs/usr/shar
 
 rm -rf /tmp/nordic-kde /tmp/nordic
 
-# Install Smart Video Wallpaper Reborn for Desktop & Lock Screen video wallpapers
+# Install Smart Video Wallpaper Reborn for KDE Desktop & Lock Screen video wallpapers
 fetch_git_repo "https://github.com/luisbocanegra/plasma-smart-video-wallpaper-reborn.git" "plasma-smart-video-wallpaper-reborn" /tmp/smart-video-wallpaper
 mkdir -p "$PROFILE_DIR/airootfs/usr/share/plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn"
 cp -a /tmp/smart-video-wallpaper/package/. "$PROFILE_DIR/airootfs/usr/share/plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn/"
@@ -194,11 +202,8 @@ rm -rf /tmp/smart-video-wallpaper
 
 # Install Liquid Glass System Monitor (Muddyblack/kde-glassy-system-monitor)
 SHARE_DIR="$PROFILE_DIR/airootfs/usr/share"
-REFS_DIR="$SHARE_DIR/bluefire/rices/refs"
 MONITORS_DIR="$SHARE_DIR/bluefire/monitors"
-RICES_TMP="/tmp/rices"
-mkdir -p "$RICES_TMP" "$REFS_DIR" "$MONITORS_DIR" "$SHARE_DIR/plasma/desktoptheme" "$SHARE_DIR/plasma/look-and-feel" \
-  "$SHARE_DIR/plasma/plasmoids" "$SHARE_DIR/color-schemes" "$SHARE_DIR/aurorae/themes" "$SHARE_DIR/Kvantum"
+mkdir -p "$MONITORS_DIR" "$SHARE_DIR/plasma/plasmoids"
 
 fetch_git_repo "https://github.com/Muddyblack/kde-glassy-system-monitor.git" "kde-glassy-system-monitor" /tmp/glassy-monitor
 if [ -d /tmp/glassy-monitor/package ]; then
@@ -211,64 +216,7 @@ if [ -d /tmp/glassy-monitor/package ]; then
 fi
 mkdir -p "$MONITORS_DIR/kde-glassy-system-monitor"
 cp -a /tmp/glassy-monitor/. "$MONITORS_DIR/kde-glassy-system-monitor/"
-rm -rf "$MONITORS_DIR/kde-glassy-system-monitor/.git"
-rm -rf /tmp/glassy-monitor
-
-# Fetch & store reference configs from the 5 distinct Hyprland / Liquid Glass projects (fault-tolerant per repo)
-sync_rice_ref() {
-  local src="$1" name="$2"
-  mkdir -p "$REFS_DIR/$name"
-  cp -a "$src/." "$REFS_DIR/$name/"
-  rm -rf \
-    "$REFS_DIR/$name/.git" \
-    "$REFS_DIR/$name/images" \
-    "$REFS_DIR/$name/screenshots" \
-    "$REFS_DIR/$name/docs/img" \
-    "$REFS_DIR/$name/Source/assets"
-  find "$REFS_DIR/$name" -type f \( -iname '*.gif' -o -iname '*.mp4' -o -iname '*.webm' \) -delete 2>/dev/null || true
-}
-
-install_rice_hyde() {
-  fetch_git_repo "https://github.com/HyDE-Project/HyDE.git" "HyDE" "$RICES_TMP/HyDE"
-  sync_rice_ref "$RICES_TMP/HyDE" "HyDE"
-}
-
-install_rice_ml4w() {
-  fetch_git_repo "https://github.com/mylinuxforwork/dotfiles.git" "ml4w-dotfiles" "$RICES_TMP/ml4w-dotfiles"
-  sync_rice_ref "$RICES_TMP/ml4w-dotfiles" "ml4w-dotfiles"
-}
-
-install_rice_end4() {
-  fetch_git_repo "https://github.com/end-4/dots-hyprland.git" "dots-hyprland" "$RICES_TMP/dots-hyprland"
-  sync_rice_ref "$RICES_TMP/dots-hyprland" "dots-hyprland"
-}
-
-install_rice_liquid_glass() {
-  fetch_git_repo "https://github.com/sudarshanmg/liquid-glass.git" "liquid-glass" "$RICES_TMP/liquid-glass"
-  sync_rice_ref "$RICES_TMP/liquid-glass" "liquid-glass"
-}
-
-install_rice_hydra() {
-  fetch_git_repo "https://github.com/yogarajjuju/Hydra.git" "Hydra" "$RICES_TMP/Hydra"
-  sync_rice_ref "$RICES_TMP/Hydra" "Hydra"
-}
-
-for fn in \
-  install_rice_hyde \
-  install_rice_ml4w \
-  install_rice_end4 \
-  install_rice_liquid_glass \
-  install_rice_hydra; do
-  echo ">>> Installing $fn..."
-  set +e
-  ( set -e; "$fn" )
-  rc=$?
-  set -e
-  if [ "$rc" -ne 0 ]; then
-    echo "::warning::Optional rice step $fn failed (exit $rc); continuing ISO build"
-  fi
-done
-rm -rf "$RICES_TMP"
+rm -rf "$MONITORS_DIR/kde-glassy-system-monitor/.git" /tmp/glassy-monitor
 
 # Ensure executable permissions on Blue Fire OS scripts and GUI apps
 chmod 755 "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-"*
@@ -292,12 +240,12 @@ fi
 sed -i 's/^iso_name=.*/iso_name="bluefire-os"/' "$PROFILE_DIR/profiledef.sh"
 sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' "$PROFILE_DIR/profiledef.sh"
 sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' "$PROFILE_DIR/profiledef.sh"
-sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.5.2 Live Desktop"/' "$PROFILE_DIR/profiledef.sh"
+sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.6 (KDE Plasma 6) Live Desktop"/' "$PROFILE_DIR/profiledef.sh"
 sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=${IMAGE_TOOL_OPTS}|" "$PROFILE_DIR/profiledef.sh"
-sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-theme-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-hypr-init"]="0:0:755"\n  ["/usr/local/bin/bluefire-hyprland-session"]="0:0:755"\n  ["/usr/local/bin/bluefire-session-switch"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/usr/local/bin/bluefire-emergency-reset"]="0:0:755"\n  ["/usr/local/bin/bluefire-show-desktop"]="0:0:755"\n  ["/usr/local/bin/bluefire-logout"]="0:0:755"\n  ["/usr/local/bin/bluefire-power-menu"]="0:0:755"\n  ["/usr/local/bin/bluefire-slideshow"]="0:0:755"\n  ["/usr/local/bin/bluefire-calendar"]="0:0:755"\n  ["/usr/local/bin/bluefire-minimize-window"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-switcher"]="0:0:755"\n  ["/usr/local/bin/bluefire-gaming-setup.sh"]="0:0:755"\n  ["/usr/local/bin/bluefire-wifi-menu"]="0:0:755"\n  ["/etc/pam.d/hyprlock"]="0:0:644"\n  ["/etc/pam.d/swaylock"]="0:0:644"\n  ["/etc/shadow"]="0:0:400"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
+sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/usr/local/bin/bluefire-logout"]="0:0:755"\n  ["/usr/local/bin/bluefire-power-menu"]="0:0:755"\n  ["/usr/local/bin/bluefire-gaming-setup.sh"]="0:0:755"\n  ["/var/lib/sddm/state.conf"]="0:0:644"\n  ["/etc/shadow"]="0:0:400"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
 
 # Pre-build validation checks
-echo "=== Pre-build validation (compression: $COMP_MODE) ==="
+echo "=== Pre-build validation (Blue Fire OS v0.6 KDE Plasma 6, compression: $COMP_MODE) ==="
 grep -qxF "[multilib]" "$PROFILE_DIR/pacman.conf"
 dups="$(grep -vE '^\s*(#|$)' "$PROFILE_DIR/packages.x86_64" | sort | uniq -d || true)"
 if [ -n "$dups" ]; then
@@ -308,6 +256,21 @@ if grep -qE '^virtualbox-guest-utils(-nox)?$' "$PROFILE_DIR/packages.x86_64"; th
   echo "::error::VirtualBox guest package unexpectedly present in real-hardware build"
   exit 1
 fi
+for forbidden_pkg in hyprland waybar wofi swaybg swww swaync nwg-dock-hyprland hyprlock hypridle wlogout xdg-desktop-portal-hyprland; do
+  if grep -qxF "$forbidden_pkg" "$PROFILE_DIR/packages.x86_64"; then
+    echo "::error::Removed Hyprland package still in packages.x86_64: $forbidden_pkg"
+    exit 1
+  fi
+done
+for req_pkg in \
+  plasma-meta plasma-desktop plasma-workspace kwin sddm sddm-kcm \
+  konsole dolphin kate ark spectacle plasma-nm plasma-pa \
+  plasma-systemmonitor powerdevil xdg-desktop-portal-kde qt6-wayland networkmanager \
+  qt6-multimedia qt6-multimedia-ffmpeg intel-media-driver tela-circle-icon-theme-blue \
+  wine-staging protontricks python-pyqt6 cava earlyoom pacman-contrib; do
+  grep -qxF "$req_pkg" "$PROFILE_DIR/packages.x86_64"
+done
+
 bash -n "$PROFILE_DIR/profiledef.sh"
 for script in "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-"*; do
   if head -n 1 "$script" | grep -q "python"; then
@@ -330,86 +293,31 @@ test -d "$PROFILE_DIR/airootfs/usr/share/bluefire/monitors/kde-glassy-system-mon
 test -n "$(find "$PROFILE_DIR/airootfs/usr/share/wallpapers/BlueFire" -maxdepth 1 -type f)"
 test -f "$PROFILE_DIR/airootfs/etc/skel/.config/mimeapps.list"
 grep -qxF "Theme=Tela-circle-blue-dark" "$PROFILE_DIR/airootfs/etc/skel/.config/kdeglobals"
-grep -qxF "qt6-multimedia" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "qt6-multimedia-ffmpeg" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "intel-media-driver" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "tela-circle-icon-theme-blue" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "wine-staging" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "protontricks" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "python-pyqt6" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "cava" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "earlyoom" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "hyprland" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "waybar" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "rofi" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "kitty" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "swaybg" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "wofi" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "awww" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "wl-clipboard" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "pacman-contrib" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "sddm-kcm" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "qt6-5compat" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "qt6-virtualkeyboard" "$PROFILE_DIR/packages.x86_64"
-grep -qF "Session=bluefire-hyprland.desktop" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/autologin.conf"
 grep -qxF "Current=" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/theme.conf"
+grep -qxF "DisplayServer=wayland" "$PROFILE_DIR/airootfs/etc/sddm.conf.d/10-wayland.conf"
+grep -qxF "Session=/usr/share/wayland-sessions/plasma.desktop" "$PROFILE_DIR/airootfs/var/lib/sddm/state.conf"
 test -L "$PROFILE_DIR/airootfs/etc/systemd/system/default.target"
 test -L "$PROFILE_DIR/airootfs/etc/systemd/system/display-manager.service"
-test -f "$PROFILE_DIR/airootfs/etc/tmpfiles.d/bluefire-home.conf"
-test -f "$PROFILE_DIR/airootfs/etc/skel/.config/hypr/plugins.lua"
-test -f "$PROFILE_DIR/airootfs/usr/share/wayland-sessions/bluefire-hyprland.desktop"
-grep -qxF "plasma-meta" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "plasma-desktop" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "plasma-workspace" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "kwin" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "sddm" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "konsole" "$PROFILE_DIR/packages.x86_64"
-grep -qxF "dolphin" "$PROFILE_DIR/packages.x86_64"
-test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-hyprland-session"
-test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-emergency-reset"
-test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-show-desktop"
-test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-logout"
-test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-power-menu"
-test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-slideshow"
-test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-calendar"
-test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-minimize-window"
-test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-wallpaper-switcher"
-test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-gaming-setup.sh"
-test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-wifi-menu"
+test -L "$PROFILE_DIR/airootfs/etc/systemd/system/systemd-time-wait-sync.service"
 test -L "$PROFILE_DIR/airootfs/etc/systemd/system/plasmalogin.service"
+test -L "$PROFILE_DIR/airootfs/etc/systemd/system/multi-user.target.wants/NetworkManager.service"
+test -f "$PROFILE_DIR/airootfs/etc/tmpfiles.d/bluefire-home.conf"
 test -f "$PROFILE_DIR/airootfs/etc/sddm.conf.d/10-wayland.conf"
 test -f "$PROFILE_DIR/airootfs/etc/systemd/system.conf.d/10-fast-stop.conf"
-test -L "$PROFILE_DIR/airootfs/etc/systemd/system/systemd-time-wait-sync.service"
-test -f "$PROFILE_DIR/airootfs/etc/skel/.config/hypr/scale.lua"
-for d in bluefire-logout bluefire-power-menu bluefire-reboot bluefire-shutdown bluefire-slideshow bluefire-gaming-setup; do
-  test -f "$PROFILE_DIR/airootfs/usr/share/applications/${d}.desktop"
-done
-test -f "$PROFILE_DIR/airootfs/etc/pam.d/hyprlock"
-test -f "$PROFILE_DIR/airootfs/etc/pam.d/swaylock"
 test -f "$PROFILE_DIR/airootfs/etc/sysctl.d/99-bluefire.conf"
 test -f "$PROFILE_DIR/airootfs/etc/systemd/journald.conf.d/00-bluefire-ram.conf"
 test -f "$PROFILE_DIR/airootfs/etc/xdg/baloorc"
-test -f "$PROFILE_DIR/airootfs/etc/xdg/xdg-desktop-portal/hyprland-portals.conf"
-test -f "$PROFILE_DIR/airootfs/usr/share/wallpapers/BlueFire/ios-wallpaper.png"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-logout"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-power-menu"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-gaming-setup.sh"
+test ! -e "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-theme-hub"
+test ! -e "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-hypr-init"
+test ! -e "$PROFILE_DIR/airootfs/usr/share/wayland-sessions/bluefire-hyprland.desktop"
+for d in bluefire-logout bluefire-power-menu bluefire-reboot bluefire-shutdown bluefire-gaming-setup; do
+  test -f "$PROFILE_DIR/airootfs/usr/share/applications/${d}.desktop"
+done
 grep -qF "copytoram=n" "$PROFILE_DIR"/efiboot/loader/entries/*.conf
-grep -qF "map ctrl+c" "$PROFILE_DIR/airootfs/etc/skel/.config/kitty/kitty.conf"
-grep -qF "copy_or_interrupt" "$PROFILE_DIR/airootfs/etc/skel/.config/kitty/kitty.conf"
-grep -qF "paste_from_clipboard" "$PROFILE_DIR/airootfs/etc/skel/.config/kitty/kitty.conf"
-for icon in bluefire-control-center bluefire-glass-studio bluefire-wallpaper-hub bluefire-theme-hub bluefire-layout; do
+for icon in bluefire-control-center bluefire-glass-studio bluefire-wallpaper-hub bluefire-layout; do
   test -f "$PROFILE_DIR/airootfs/usr/share/icons/hicolor/scalable/apps/${icon}.svg"
-done
-for cs in HyDECore ML4WMaterial End4Material3 LiquidGlassPrismatic HydraOxygenGlass MacOSTahoe IOSPill TokyoNightStorm EverforestDark InkAndPaper OceanNord RetroGruvbox; do
-  test -f "$PROFILE_DIR/airootfs/usr/share/color-schemes/${cs}.colors"
-done
-for r in bluefire-default ink-paper ocean-nord retro-gruvbox macos-tahoe ios-pill tokyo-night everforest-calm hyde-core ml4w-daily end4-material liquid-glass hydra-glass; do
-  test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/profile.json"
-  test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/layout.js"
-  test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/kwinrc"
-  test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/waybar.jsonc"
-  test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/waybar.css"
-  test -f "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/theme.lua"
-  python3 -m json.tool "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/profile.json" >/dev/null
-  python3 -m json.tool "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/kwinrc" >/dev/null
-  python3 -m json.tool "$PROFILE_DIR/airootfs/usr/share/bluefire/rices/$r/waybar.jsonc" >/dev/null
 done
 echo "=== Validation passed ==="

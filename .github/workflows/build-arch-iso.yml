@@ -37,72 +37,38 @@ jobs:
           pacman -Sy --noconfirm archlinux-keyring
           pacman -Syu --noconfirm archiso git python
 
-      - name: Prepare Blue Fire OS v0.5.2 archiso profile
+      - name: Prepare Blue Fire OS v0.6 (KDE Plasma 6) archiso profile
         run: |
           set -euo pipefail
           rm -rf out
           bash scripts/prepare-profile.sh
-
-      - name: Build pinned hyprbars plugin for installed Hyprland
-        run: |
-          set -euo pipefail
-          pacman -S --noconfirm --needed cmake pkgconf gcc make hyprland python
-          HYPR_VER_OUT="$(hyprland --version)"
-          echo "$HYPR_VER_OUT"
-          HYPR_COMMIT="$(printf '%s\n' "$HYPR_VER_OUT" | grep -oE '[0-9a-f]{40}' | head -n 1 || true)"
-          echo "Detected Hyprland commit: ${HYPR_COMMIT:-unknown}"
-
-          rm -rf /tmp/hyprland-plugins
-          git init /tmp/hyprland-plugins
-          git -C /tmp/hyprland-plugins remote add origin https://github.com/hyprwm/hyprland-plugins.git
-          git -C /tmp/hyprland-plugins fetch --depth 1 origin main
-          git -C /tmp/hyprland-plugins checkout -f FETCH_HEAD
-
-          PLUGIN_PIN="$(HYPR_COMMIT="$HYPR_COMMIT" python3 - <<'PY'
-          import os, pathlib, re
-          toml = pathlib.Path('/tmp/hyprland-plugins/hyprpm.toml').read_text(encoding='utf-8')
-          hc = os.environ.get('HYPR_COMMIT', '').strip()
-          pins = re.findall(r'\["([0-9a-f]{40})",\s*"([0-9a-f]{40})"\]', toml)
-          pin_map = dict(pins)
-          if hc and hc in pin_map:
-              print(pin_map[hc])
-          else:
-              # Fallback pin for Hyprland 0.57.0 - 0.57.2
-              print('2e03a09a92ba8b0adcd2840a69d84ffc2174b886')
-          PY
-          )"
-          echo "Using hyprland-plugins commit pin: $PLUGIN_PIN"
-          git -C /tmp/hyprland-plugins fetch --depth 1 origin "$PLUGIN_PIN"
-          git -C /tmp/hyprland-plugins checkout -f "$PLUGIN_PIN"
-
-          cmake -S /tmp/hyprland-plugins/hyprbars -B /tmp/hyprland-plugins/hyprbars/build -DCMAKE_BUILD_TYPE=Release
-          cmake --build /tmp/hyprland-plugins/hyprbars/build -j"$(nproc)"
-          SO_PATH="$(find /tmp/hyprland-plugins/hyprbars/build -maxdepth 2 -name '*hyprbars*.so' -print -quit)"
-          test -n "$SO_PATH" && test -s "$SO_PATH"
-          mkdir -p /tmp/bluefire-profile/airootfs/usr/lib/hyprland
-          cp -f "$SO_PATH" /tmp/bluefire-profile/airootfs/usr/lib/hyprland/libhyprbars.so
-          chmod 755 /tmp/bluefire-profile/airootfs/usr/lib/hyprland/libhyprbars.so
-          ls -lh /tmp/bluefire-profile/airootfs/usr/lib/hyprland/libhyprbars.so
-          rm -rf /tmp/hyprland-plugins
 
       - name: Build ISO with mkarchiso
         run: |
           set -euo pipefail
           mkdir -p out /tmp/build-logs
           mkarchiso -v -w /tmp/work -o out /tmp/bluefire-profile 2>&1 | tee /tmp/build-logs/mkarchiso.log
-          test -s /tmp/work/x86_64/airootfs/usr/lib/hyprland/libhyprbars.so
+
           echo "=== Wayland Sessions in ISO chroot ==="
           ls -la /tmp/work/x86_64/airootfs/usr/share/wayland-sessions/
-          test -f /tmp/work/x86_64/airootfs/usr/share/wayland-sessions/bluefire-hyprland.desktop
-          test -f /tmp/work/x86_64/airootfs/usr/share/wayland-sessions/plasma.desktop
-          echo "=== plasma.desktop ==="
+          SESSIONS="$(find /tmp/work/x86_64/airootfs/usr/share/wayland-sessions -maxdepth 1 -name '*.desktop' -printf '%f\n' | sort)"
+          echo "Detected wayland sessions: ${SESSIONS}"
+          test "$SESSIONS" = "plasma.desktop"
           cat /tmp/work/x86_64/airootfs/usr/share/wayland-sessions/plasma.desktop
-          echo "=== Verify Plasma 6 executables ==="
+
+          echo "=== Verify KDE Plasma 6 Wayland executables ==="
           arch-chroot /tmp/work/x86_64/airootfs /bin/sh -c 'command -v startplasma-wayland && command -v kwin_wayland'
           test -x /tmp/work/x86_64/airootfs/usr/bin/startplasma-wayland
           test -x /tmp/work/x86_64/airootfs/usr/bin/kwin_wayland
           ls -lh /tmp/work/x86_64/airootfs/usr/bin/startplasma-wayland /tmp/work/x86_64/airootfs/usr/bin/kwin_wayland
-          test -x /tmp/work/x86_64/airootfs/usr/local/bin/bluefire-wifi-menu
+
+          echo "=== Verify Hyprland removed & core Blue Fire tools intact ==="
+          test ! -e /tmp/work/x86_64/airootfs/usr/bin/Hyprland
+          test ! -e /tmp/work/x86_64/airootfs/usr/bin/waybar
+          test ! -e /tmp/work/x86_64/airootfs/usr/bin/wofi
+          test ! -e /tmp/work/x86_64/airootfs/usr/local/bin/bluefire-theme-hub
+          test -x /tmp/work/x86_64/airootfs/usr/local/bin/bluefire-gaming-setup.sh
+          test -f /tmp/work/x86_64/airootfs/usr/share/applications/bluefire-gaming-setup.desktop
           test -f /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
           grep -qF 'Exec=wine start /unix %f' /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
           test -f /tmp/work/x86_64/airootfs/usr/share/icons/Tela-circle-blue-dark/index.theme

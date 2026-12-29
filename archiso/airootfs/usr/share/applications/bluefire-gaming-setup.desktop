@@ -2,7 +2,7 @@
 Type=Application
 Name=Blue Fire Gaming & Driver Setup
 Comment=1-Click NVIDIA/GPU Drivers, Vulkan & Lutris Installer
-Exec=kitty -e /usr/local/bin/bluefire-gaming-setup.sh
+Exec=konsole -e /usr/local/bin/bluefire-gaming-setup.sh
 Icon=applications-games
 Terminal=false
 Keywords=nvidia;driver;gaming;lutris;vulkan;gpu;setup;
