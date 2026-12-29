@@ -1,8 +1,19 @@
-# Blue Fire OS v0.6.1 (KDE Plasma 6 Animated Edition)
+# Blue Fire OS v0.6.2 (KDE Plasma 6 Edition)
 
 [![Build Blue Fire OS ISO](https://github.com/ayennaveen/bluefire-os-/actions/workflows/build-arch-iso.yml/badge.svg)](https://github.com/ayennaveen/bluefire-os-/actions/workflows/build-arch-iso.yml)
 
-**Blue Fire OS v0.6.1** is a sleek, lightweight, real-hardware daily-driver **Arch Linux (`archiso`)** live desktop distribution powered exclusively by **KDE Plasma 6 (Wayland)** with out-of-the-box KWin animations, floating translucent glass dock + top bar, Hyprland-style keyboard shortcuts, and 1-click GPU/gaming setup.
+**Blue Fire OS v0.6.2** is a sleek, lightweight, real-hardware daily-driver **Arch Linux (`archiso`)** live desktop distribution powered exclusively by **KDE Plasma 6 (Wayland)** with a **1-click 5-theme KDE Switcher**, snappy KWin animations, floating translucent glass dock + top bar, Hyprland-style keyboard shortcuts, and 1-click GPU/gaming setup.
+
+## What's New in v0.6.2
+
+- **Blue Fire Themes — 1-Click KDE Plasma 6 Theme Switcher ([bluefire-themes](archiso/airootfs/usr/local/bin/bluefire-themes)):**
+  Pinned to the floating dock & inside **Blue Fire Control Center** (zero logout, zero reboot):
+  1. **Nothing OS** (`Contraill/Nothing-Kde-Theme`) — monochrome near-black glass + `#d71921` red accent + Nothing wallpaper
+  2. **macOS Liquid Glass** (`vinceliuice/WhiteSur-kde`) — `WhiteSurLiquid-dark`, Kvantum glass, Aurorae borders & macOS wallpaper
+  3. **Frosted Arctic Blur** (`HimDek/Utterly-Nord-Plasma`) — `UtterlyNord` palette, `Utterly-Nord` Kvantum & Konsole scheme
+  4. **Graphite Minimal** (`vinceliuice/Graphite-kde-theme`) — `Graphite-dark` charcoal/silver, rounded Aurorae & Kvantum
+  5. **Leaf KDE** (`qewer33/leaf-kde`) — forest-green `Leaf` desktop theme, `leaf-dark` Aurorae & `Leaf Dark` Konsole
+  - Plus **Blue Fire Default** (Breeze Dark + `#38bdf8` cyan accent) anytime via **Restore Default**.
 
 ## What's New in v0.6.1
 

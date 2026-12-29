@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Blue Fire Themes
+Comment=Switch live between Nothing OS, WhiteSur macOS, Utterly Nord, Graphite, Leaf KDE & Default
+Exec=/usr/local/bin/bluefire-themes
+Icon=bluefire-themes
+Terminal=false
+Categories=Settings;DesktopSettings;Qt;
+Keywords=theme;themes;nothing;whitesur;macos;nord;graphite;leaf;plasma;appearance;

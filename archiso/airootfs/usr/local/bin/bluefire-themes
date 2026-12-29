@@ -1,0 +1,530 @@
+#!/usr/bin/env python3
+"""Blue Fire Themes — 1-Click KDE Plasma 6 Theme Switcher (zero logout)."""
+
+from __future__ import annotations
+
+import os
+import pathlib
+import subprocess
+import sys
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QGuiApplication, QIcon
+from PyQt6.QtWidgets import (
+    QApplication,
+    QCheckBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
+
+ICON_PATH = "/usr/share/icons/hicolor/scalable/apps/bluefire-themes.svg"
+
+THEMES = [
+    {
+        "id": "bluefire-default",
+        "name": "Blue Fire Default",
+        "repo": "Built-in Breeze Dark",
+        "subtitle": "Translucent Breeze Dark glass, crisp #38bdf8 electric cyan accent & dual floating layout",
+        "swatch": "#38bdf8",
+        "desktop_theme": "breeze-dark",
+        "color_scheme": "BreezeDark",
+        "accent": "#38bdf8",
+        "kvantum": "",
+        "aurorae": "",
+        "icon_theme": "Tela-circle-blue-dark",
+        "wallpaper_dir": "/usr/share/wallpapers/BlueFire",
+        "blur_strength": 10,
+        "noise_strength": 4,
+        "panel_top_h": 32,
+        "panel_bot_h": 54,
+        "panel_top_float": True,
+        "panel_bot_float": True,
+        "panel_bot_mode": "fit",
+        "konsole_scheme": "BlueFire",
+    },
+    {
+        "id": "nothing",
+        "name": "Nothing OS",
+        "repo": "Contraill/Nothing-Kde-Theme",
+        "subtitle": "Monochrome near-black glass, iconic #d71921 red accent, Nothing wallpaper & minimal top bar + dock",
+        "swatch": "#d71921",
+        "desktop_theme": "NothingPlasmaDark",
+        "color_scheme": "NothingPlasmaDark",
+        "fallback_scheme": "BreezeDark",
+        "accent": "#d71921",
+        "kvantum": "",
+        "aurorae": "",
+        "icon_theme": "Tela-circle-blue-dark",
+        "wallpaper_dir": "/usr/share/wallpapers/NothingDark",
+        "blur_strength": 9,
+        "noise_strength": 6,
+        "panel_top_h": 30,
+        "panel_bot_h": 52,
+        "panel_top_float": True,
+        "panel_bot_float": True,
+        "panel_bot_mode": "fit",
+        "konsole_scheme": "BlueFire",
+    },
+    {
+        "id": "whitesur",
+        "name": "macOS Liquid Glass (WhiteSur)",
+        "repo": "vinceliuice/WhiteSur-kde",
+        "subtitle": "Full macOS Liquid Glass styling, frosted Kvantum translucency, rounded menu bar & bottom dock",
+        "swatch": "#007AFF",
+        "desktop_theme": "WhiteSurLiquid-dark",
+        "fallback_desktop": "WhiteSur-dark",
+        "color_scheme": "WhiteSurLiquidDark",
+        "fallback_scheme": "WhiteSurDark",
+        "accent": "#007AFF",
+        "kvantum": "WhiteSur",
+        "aurorae": "WhiteSur-dark",
+        "icon_theme": "Tela-circle-blue-dark",
+        "wallpaper_dir": "/usr/share/wallpapers/WhiteSur-dark",
+        "blur_strength": 13,
+        "noise_strength": 3,
+        "panel_top_h": 28,
+        "panel_bot_h": 56,
+        "panel_top_float": False,
+        "panel_bot_float": True,
+        "panel_bot_mode": "fit",
+        "konsole_scheme": "BlueFire",
+    },
+    {
+        "id": "utterly-nord",
+        "name": "Frosted Arctic Blur (Utterly Nord)",
+        "repo": "HimDek/Utterly-Nord-Plasma",
+        "subtitle": "Heavy frosted arctic Nord transparency, cool #88c0d0 slate-blue palette & Nord Kvantum glass",
+        "swatch": "#88c0d0",
+        "desktop_theme": "Nordic",
+        "color_scheme": "UtterlyNord",
+        "fallback_scheme": "Nordic",
+        "accent": "#88c0d0",
+        "kvantum": "Utterly-Nord",
+        "aurorae": "Nordic",
+        "icon_theme": "Tela-circle-blue-dark",
+        "wallpaper_dir": "/usr/share/wallpapers/Utterly-Nord",
+        "blur_strength": 14,
+        "noise_strength": 5,
+        "panel_top_h": 34,
+        "panel_bot_h": 52,
+        "panel_top_float": True,
+        "panel_bot_float": True,
+        "panel_bot_mode": "fit",
+        "konsole_scheme": "Utterly-Nord-Konsole",
+    },
+    {
+        "id": "graphite",
+        "name": "Graphite Minimal",
+        "repo": "vinceliuice/Graphite-kde-theme",
+        "subtitle": "Crisp flat dark charcoal & silver aesthetic, rounded Aurorae borders & Graphite Kvantum engine",
+        "swatch": "#a1a1aa",
+        "desktop_theme": "Graphite-dark",
+        "color_scheme": "GraphiteDark",
+        "fallback_scheme": "BreezeDark",
+        "accent": "#a1a1aa",
+        "kvantum": "Graphite",
+        "aurorae": "Graphite-dark-round",
+        "icon_theme": "Tela-circle-blue-dark",
+        "wallpaper_dir": "/usr/share/wallpapers/Graphite-dark",
+        "blur_strength": 8,
+        "noise_strength": 3,
+        "panel_top_h": 30,
+        "panel_bot_h": 48,
+        "panel_top_float": True,
+        "panel_bot_float": True,
+        "panel_bot_mode": "fit",
+        "konsole_scheme": "BlueFire",
+    },
+    {
+        "id": "leaf",
+        "name": "Leaf KDE (Forest Green)",
+        "repo": "qewer33/leaf-kde",
+        "subtitle": "Calm forest-green dark suite with Leaf desktop theme, Aurorae borders & matching Leaf Dark Konsole",
+        "swatch": "#4ade80",
+        "desktop_theme": "Leaf",
+        "color_scheme": "LeafDark",
+        "fallback_scheme": "BreezeDark",
+        "accent": "#2e9e67",
+        "kvantum": "",
+        "aurorae": "leaf-dark",
+        "icon_theme": "Tela-circle-blue-dark",
+        "wallpaper_dir": "/usr/share/wallpapers/leaf-dark",
+        "blur_strength": 9,
+        "noise_strength": 4,
+        "panel_top_h": 32,
+        "panel_bot_h": 50,
+        "panel_top_float": True,
+        "panel_bot_float": True,
+        "panel_bot_mode": "fit",
+        "konsole_scheme": "Leaf Dark",
+    },
+]
+
+DARK_STYLE = """
+QMainWindow, QWidget {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 13px;
+}
+QFrame#Card {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+}
+QLabel#Title { font-size: 20px; font-weight: 700; color: #f8fafc; }
+QLabel#Subtitle { color: #94a3b8; font-size: 12px; }
+QLabel#RepoTag {
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 3px 8px;
+    color: #38bdf8;
+    font-size: 11px;
+    font-weight: 600;
+}
+QPushButton {
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    padding: 8px 14px;
+    color: #f8fafc;
+    font-weight: 600;
+}
+QPushButton:hover { border-color: #38bdf8; background-color: #1d2d44; }
+QPushButton#PrimaryBtn { background-color: #0284c7; border-color: #38bdf8; color: #ffffff; }
+QPushButton#PrimaryBtn:hover { background-color: #0ea5e9; }
+QScrollArea { border: none; background: transparent; }
+"""
+
+
+def run_cmd(cmd: list[str], timeout: int = 12) -> tuple[bool, str]:
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return res.returncode == 0, res.stdout.strip()
+    except Exception:
+        return False, ""
+
+
+def kwrite(file_name: str, group: str, key: str, value: str) -> None:
+    run_cmd(["kwriteconfig6", "--file", file_name, "--group", group, "--key", key, value])
+
+
+def find_first_image(root_str: str) -> pathlib.Path | None:
+    root = pathlib.Path(root_str)
+    if not root.is_dir():
+        return None
+    imgs = sorted(
+        p for p in root.rglob("*")
+        if p.is_file() and p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}
+    )
+    # Prefer large wallpaper images over tiny previews/icons
+    large = [p for p in imgs if p.stat().st_size > 20000 and "screenshot" not in p.name.lower()]
+    if large:
+        return large[0]
+    return imgs[0] if imgs else None
+
+
+def theme_dir_exists(bases: list[pathlib.Path], name: str) -> bool:
+    return bool(name) and any((b / name).is_dir() for b in bases)
+
+
+def theme_file_exists(bases: list[pathlib.Path], filename: str) -> bool:
+    return bool(filename) and any((b / filename).is_file() for b in bases)
+
+
+def apply_panel_layout(t: dict) -> None:
+    top_h = int(t["panel_top_h"])
+    bot_h = int(t["panel_bot_h"])
+    top_float = "true" if t["panel_top_float"] else "false"
+    bot_float = "true" if t["panel_bot_float"] else "false"
+    bot_mode = t["panel_bot_mode"]
+    script = f"""
+var allPanels = panels();
+var hasTop = false;
+var hasBot = false;
+for (var i = 0; i < allPanels.length; i++) {{
+    var p = allPanels[i];
+    if (p.location === "top") {{
+        hasTop = true;
+        p.height = {top_h};
+        p.floating = {top_float};
+        p.opacity = "translucent";
+    }} else if (p.location === "bottom") {{
+        hasBot = true;
+        p.height = {bot_h};
+        p.floating = {bot_float};
+        p.lengthMode = "{bot_mode}";
+        p.alignment = "center";
+        p.opacity = "translucent";
+    }}
+}}
+if (!hasTop) {{
+    var topbar = new Panel;
+    topbar.location = "top";
+    topbar.floating = {top_float};
+    topbar.lengthMode = "fill";
+    topbar.alignment = "center";
+    topbar.height = {top_h};
+    topbar.opacity = "translucent";
+    topbar.addWidget("org.kde.plasma.pager");
+    topbar.addWidget("org.kde.plasma.windowlist");
+    var s1 = topbar.addWidget("org.kde.plasma.panelspacer");
+    s1.currentConfigGroup = ["General"];
+    s1.writeConfig("expanding", true);
+    topbar.addWidget("org.kde.plasma.digitalclock");
+    var s2 = topbar.addWidget("org.kde.plasma.panelspacer");
+    s2.currentConfigGroup = ["General"];
+    s2.writeConfig("expanding", true);
+    topbar.addWidget("org.kde.plasma.systemtray");
+    topbar.addWidget("org.kde.plasma.lock_logout");
+}}
+if (!hasBot) {{
+    var dock = new Panel;
+    dock.location = "bottom";
+    dock.floating = {bot_float};
+    dock.lengthMode = "{bot_mode}";
+    dock.alignment = "center";
+    dock.height = {bot_h};
+    dock.opacity = "translucent";
+    dock.addWidget("org.kde.plasma.kickoff");
+    var tasks = dock.addWidget("org.kde.plasma.icontasks");
+    tasks.currentConfigGroup = ["General"];
+    tasks.writeConfig("fill", false);
+    tasks.writeConfig("iconSpacing", 1);
+    tasks.writeConfig("launchers", [
+        "applications:org.kde.dolphin.desktop",
+        "applications:org.kde.konsole.desktop",
+        "applications:systemsettings.desktop",
+        "applications:bluefire-gaming-setup.desktop",
+        "applications:bluefire-control-center.desktop",
+        "applications:firefox.desktop"
+    ]);
+}}
+"""
+    run_cmd(["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", script], timeout=12)
+
+
+def apply_theme(t: dict, switch_panels: bool = True, notify: bool = True) -> list[str]:
+    notes: list[str] = []
+    home = pathlib.Path.home()
+
+    desktop_roots = [pathlib.Path("/usr/share/plasma/desktoptheme"), home / ".local/share/plasma/desktoptheme"]
+    scheme_roots = [pathlib.Path("/usr/share/color-schemes"), home / ".local/share/color-schemes"]
+    kv_roots = [pathlib.Path("/usr/share/Kvantum"), home / ".config/Kvantum", home / ".local/share/Kvantum"]
+    aurorae_roots = [pathlib.Path("/usr/share/aurorae/themes"), home / ".local/share/aurorae/themes"]
+    konsole_roots = [pathlib.Path("/usr/share/konsole"), home / ".local/share/konsole"]
+
+    # 1. Plasma Desktop Theme
+    dt = t.get("desktop_theme", "breeze-dark")
+    if not theme_dir_exists(desktop_roots, dt):
+        dt = t.get("fallback_desktop", "breeze-dark")
+    if not theme_dir_exists(desktop_roots, dt):
+        dt = "breeze-dark"
+        notes.append("desktop fallback: breeze-dark")
+    run_cmd(["plasma-apply-desktoptheme", dt])
+
+    # 2. Color Scheme + Accent
+    cs = t.get("color_scheme", "BreezeDark")
+    if not theme_file_exists(scheme_roots, f"{cs}.colors"):
+        cs = t.get("fallback_scheme", "BreezeDark")
+    if theme_file_exists(scheme_roots, f"{cs}.colors"):
+        run_cmd(["plasma-apply-colorscheme", cs])
+    accent = t.get("accent", "")
+    if accent:
+        kwrite("kdeglobals", "General", "accentColorFromWallpaper", "false")
+        run_cmd(["plasma-apply-colorscheme", "--accent-color", accent])
+
+    # 3. Kvantum widget style (when theme ships one) vs Breeze
+    kv = t.get("kvantum", "")
+    if kv and theme_dir_exists(kv_roots, kv):
+        kv_conf = home / ".config" / "Kvantum" / "kvantum.kvconfig"
+        kv_conf.parent.mkdir(parents=True, exist_ok=True)
+        kv_conf.write_text(f"[General]\ntheme={kv}\n", encoding="utf-8")
+        run_cmd(["kvantummanager", "--set", kv])
+        kwrite("kdeglobals", "KDE", "widgetStyle", "kvantum")
+    else:
+        kwrite("kdeglobals", "KDE", "widgetStyle", "Breeze")
+
+    # 4. Aurorae window decoration vs native Breeze
+    aur = t.get("aurorae", "")
+    if aur and theme_dir_exists(aurorae_roots, aur):
+        kwrite("kwinrc", "org.kde.kdecoration2", "library", "org.kde.kwin.aurorae")
+        kwrite("kwinrc", "org.kde.kdecoration2", "theme", f"__aurorae__svg__{aur}")
+    else:
+        kwrite("kwinrc", "org.kde.kdecoration2", "library", "org.kde.breeze")
+        kwrite("kwinrc", "org.kde.kdecoration2", "theme", "Breeze")
+
+    # 5. Icons
+    icon_theme = t.get("icon_theme", "Tela-circle-blue-dark")
+    kwrite("kdeglobals", "Icons", "Theme", icon_theme)
+    if os.path.exists("/usr/lib/plasma-changeicons"):
+        run_cmd(["/usr/lib/plasma-changeicons", icon_theme])
+
+    # 6. KWin blur strength & reload
+    kwrite("kwinrc", "Plugins", "blurEnabled", "true")
+    kwrite("kwinrc", "Effect-blur", "BlurStrength", str(t.get("blur_strength", 10)))
+    kwrite("kwinrc", "Effect-blur", "NoiseStrength", str(t.get("noise_strength", 4)))
+    run_cmd(["qdbus6", "org.kde.KWin", "/Effects", "loadEffect", "blur"])
+    run_cmd(["qdbus6", "org.kde.KWin", "/KWin", "reconfigure"])
+
+    # 7. Wallpaper
+    wp = find_first_image(t.get("wallpaper_dir", "")) or find_first_image("/usr/share/wallpapers/BlueFire")
+    if wp is not None:
+        run_cmd(["plasma-apply-wallpaperimage", str(wp)])
+
+    # 8. Matching Konsole profile color scheme
+    ks = t.get("konsole_scheme", "BlueFire")
+    if not theme_file_exists(konsole_roots, f"{ks}.colorscheme"):
+        ks = "BlueFire"
+    local_prof = home / ".local" / "share" / "konsole" / "BlueFire.profile"
+    local_prof.parent.mkdir(parents=True, exist_ok=True)
+    local_prof.write_text(
+        f"[Appearance]\nColorScheme={ks}\nFont=JetBrainsMono Nerd Font,11,-1,5,50,0,0,0,0,0\n\n"
+        "[General]\nName=Blue Fire\nParent=FALLBACK/\n\n[Scrolling]\nHistorySize=10000\n",
+        encoding="utf-8",
+    )
+    kwrite("konsolerc", "Desktop Entry", "DefaultProfile", "BlueFire.profile")
+
+    # 9. Adapt floating panel geometry
+    if switch_panels:
+        apply_panel_layout(t)
+
+    if notify:
+        run_cmd(["notify-send", "-a", "Blue Fire OS", "-i", "bluefire-themes", "Blue Fire Themes", f"Applied: {t['name']}"])
+    return notes
+
+
+class ThemeSwitcherWindow(QMainWindow):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("Blue Fire Themes — KDE Plasma 6")
+        self.setMinimumSize(640, 460)
+        screen = QGuiApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            w = max(640, min(980, int(avail.width() * 0.80)))
+            h = max(460, min(680, int(avail.height() * 0.82)))
+            self.resize(w, h)
+            self.move(avail.x() + (avail.width() - w) // 2, avail.y() + (avail.height() - h) // 2)
+        else:
+            self.resize(900, 620)
+
+        icon = QIcon.fromTheme("bluefire-themes")
+        if icon.isNull() and os.path.exists(ICON_PATH):
+            icon = QIcon(ICON_PATH)
+        self.setWindowIcon(icon)
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(20, 18, 20, 18)
+        root.setSpacing(12)
+
+        hdr = QHBoxLayout()
+        title_box = QVBoxLayout()
+        title = QLabel("Blue Fire Themes — KDE Plasma 6")
+        title.setObjectName("Title")
+        sub = QLabel("1-click live switching across 5 curated GitHub themes + Blue Fire Default (zero logout).")
+        sub.setObjectName("Subtitle")
+        sub.setWordWrap(True)
+        title_box.addWidget(title)
+        title_box.addWidget(sub)
+        hdr.addLayout(title_box, 1)
+
+        restore_btn = QPushButton("Restore Default")
+        restore_btn.setObjectName("PrimaryBtn")
+        restore_btn.clicked.connect(lambda: self.on_apply(THEMES[0]))
+        hdr.addWidget(restore_btn)
+        root.addLayout(hdr)
+
+        self.panel_chk = QCheckBox("Also adapt top bar & floating dock geometry for the selected theme")
+        self.panel_chk.setChecked(True)
+        root.addWidget(self.panel_chk)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        host = QWidget()
+        grid = QGridLayout(host)
+        grid.setContentsMargins(2, 2, 6, 2)
+        grid.setSpacing(12)
+        for idx, theme in enumerate(THEMES):
+            grid.addWidget(self._build_card(theme), idx // 2, idx % 2)
+        scroll.setWidget(host)
+        root.addWidget(scroll, 1)
+
+        self.status_label = QLabel("Ready — choose any theme to apply live.")
+        self.status_label.setObjectName("Subtitle")
+        self.status_label.setWordWrap(True)
+        root.addWidget(self.status_label)
+
+    def _build_card(self, t: dict) -> QFrame:
+        card = QFrame()
+        card.setObjectName("Card")
+        outer = QVBoxLayout(card)
+        outer.setContentsMargins(16, 14, 16, 14)
+        outer.setSpacing(10)
+
+        top = QHBoxLayout()
+        top.setSpacing(12)
+        swatch = QLabel()
+        swatch.setFixedSize(38, 38)
+        swatch.setStyleSheet(f"background-color: {t['swatch']}; border-radius: 19px; border: 2px solid #e2e8f0;")
+        top.addWidget(swatch)
+
+        info = QVBoxLayout()
+        name_lbl = QLabel(t["name"])
+        name_lbl.setStyleSheet("font-size: 15px; font-weight: 700; color: #f8fafc;")
+        sub_lbl = QLabel(t["subtitle"])
+        sub_lbl.setObjectName("Subtitle")
+        sub_lbl.setWordWrap(True)
+        info.addWidget(name_lbl)
+        info.addWidget(sub_lbl)
+        top.addLayout(info, 1)
+        outer.addLayout(top)
+
+        bottom = QHBoxLayout()
+        repo_lbl = QLabel(t["repo"])
+        repo_lbl.setObjectName("RepoTag")
+        bottom.addWidget(repo_lbl)
+        bottom.addStretch()
+        btn = QPushButton("Apply Theme")
+        if t["id"] == "bluefire-default":
+            btn.setObjectName("PrimaryBtn")
+        btn.clicked.connect(lambda _c=False, th=t: self.on_apply(th))
+        bottom.addWidget(btn)
+        outer.addLayout(bottom)
+        return card
+
+    def on_apply(self, t: dict) -> None:
+        notes = apply_theme(t, switch_panels=self.panel_chk.isChecked())
+        extra = f" ({'; '.join(notes)})" if notes else ""
+        self.status_label.setText(f"Applied live: {t['name']}{extra}")
+
+
+def main() -> int:
+    if len(sys.argv) >= 3 and sys.argv[1] == "--apply":
+        tid = sys.argv[2].strip().lower()
+        target = next((t for t in THEMES if t["id"] == tid), None)
+        if target is None:
+            print(f"Unknown theme id: {tid}", file=sys.stderr)
+            return 1
+        apply_theme(target, switch_panels="--no-panels" not in sys.argv, notify="--no-notify" not in sys.argv)
+        return 0
+
+    app = QApplication(sys.argv)
+    app.setStyleSheet(DARK_STYLE)
+    win = ThemeSwitcherWindow()
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

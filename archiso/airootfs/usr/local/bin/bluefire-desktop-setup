@@ -110,6 +110,7 @@ tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
     "applications:org.kde.konsole.desktop",
     "applications:systemsettings.desktop",
+    "applications:bluefire-themes.desktop",
     "applications:bluefire-gaming-setup.desktop",
     "applications:bluefire-control-center.desktop",
     "applications:firefox.desktop"

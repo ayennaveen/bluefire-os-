@@ -44,6 +44,13 @@ CARDS = [
         False,
     ),
     (
+        "Theme Switcher",
+        "1-click switch: Nothing OS, WhiteSur macOS, Utterly Nord, Graphite & Leaf KDE",
+        "bluefire-themes",
+        ["/usr/local/bin/bluefire-themes"],
+        False,
+    ),
+    (
         "Layout Switcher",
         "Switch live between Windows 10, Windows 11 & macOS Dock",
         "bluefire-layout",
@@ -152,7 +159,7 @@ def read_os_banner() -> str:
                 return line.split("=", 1)[1].strip().strip('"')
     except Exception:
         pass
-    return "Blue Fire OS 0.6.1 (KDE Plasma 6)"
+    return "Blue Fire OS 0.6.2 (KDE Plasma 6)"
 
 
 class ControlCenterWindow(QMainWindow):

@@ -14,7 +14,7 @@ PKG_CACHE="${BLUEFIRE_PKG_CACHE:-}"
 cd "$REPO_DIR"
 df -h
 
-rm -rf "$PROFILE_DIR" "$WORK_DIR" "$BUILD_LOGS" /tmp/nordic-kde /tmp/nordic /tmp/smart-video-wallpaper /tmp/glassy-monitor
+rm -rf "$PROFILE_DIR" "$WORK_DIR" "$BUILD_LOGS" /tmp/nordic-kde /tmp/nordic /tmp/smart-video-wallpaper /tmp/glassy-monitor /tmp/bf-themes
 mkdir -p "$BUILD_LOGS"
 cp -r /usr/share/archiso/configs/releng "$PROFILE_DIR"
 
@@ -218,6 +218,104 @@ mkdir -p "$MONITORS_DIR/kde-glassy-system-monitor"
 cp -a /tmp/glassy-monitor/. "$MONITORS_DIR/kde-glassy-system-monitor/"
 rm -rf "$MONITORS_DIR/kde-glassy-system-monitor/.git" /tmp/glassy-monitor
 
+# Install 5 Curated KDE Plasma 6 Switchable Themes (Nothing OS, WhiteSur, Utterly Nord, Graphite, Leaf)
+BF_TMP="/tmp/bf-themes"
+mkdir -p "$BF_TMP" "$SHARE_DIR/plasma/desktoptheme" "$SHARE_DIR/plasma/look-and-feel" \
+  "$SHARE_DIR/color-schemes" "$SHARE_DIR/aurorae/themes" "$SHARE_DIR/Kvantum" \
+  "$SHARE_DIR/konsole" "$SHARE_DIR/wallpapers"
+
+# 1. Nothing OS (Contraill/Nothing-Kde-Theme)
+install_theme_nothing() {
+  fetch_git_repo "https://github.com/Contraill/Nothing-Kde-Theme.git" "Nothing-Kde-Theme" "$BF_TMP/nothing"
+  [ -d "$BF_TMP/nothing/plasma/desktoptheme/NothingPlasmaDark" ] && cp -a "$BF_TMP/nothing/plasma/desktoptheme/NothingPlasmaDark" "$SHARE_DIR/plasma/desktoptheme/"
+  [ -d "$BF_TMP/nothing/plasma/look-and-feel/com.nothingplasma.dark" ] && cp -a "$BF_TMP/nothing/plasma/look-and-feel/com.nothingplasma.dark" "$SHARE_DIR/plasma/look-and-feel/"
+  [ -f "$BF_TMP/nothing/color-schemes/NothingPlasmaDark.colors" ] && cp -f "$BF_TMP/nothing/color-schemes/NothingPlasmaDark.colors" "$SHARE_DIR/color-schemes/"
+  if [ -d "$BF_TMP/nothing/wallpapers/dark" ]; then
+    mkdir -p "$SHARE_DIR/wallpapers/NothingDark"
+    cp -a "$BF_TMP/nothing/wallpapers/dark/." "$SHARE_DIR/wallpapers/NothingDark/"
+  fi
+}
+
+# 2. macOS Liquid Glass (vinceliuice/WhiteSur-kde)
+install_theme_whitesur() {
+  fetch_git_repo "https://github.com/vinceliuice/WhiteSur-kde.git" "WhiteSur-kde" "$BF_TMP/whitesur"
+  for dt in WhiteSurLiquid-dark WhiteSur-dark; do
+    [ -d "$BF_TMP/whitesur/plasma/desktoptheme/$dt" ] && cp -a "$BF_TMP/whitesur/plasma/desktoptheme/$dt" "$SHARE_DIR/plasma/desktoptheme/"
+  done
+  for cs in WhiteSurLiquidDark.colors WhiteSurDark.colors; do
+    [ -f "$BF_TMP/whitesur/color-schemes/$cs" ] && cp -f "$BF_TMP/whitesur/color-schemes/$cs" "$SHARE_DIR/color-schemes/"
+  done
+  [ -d "$BF_TMP/whitesur/Kvantum/WhiteSur" ] && cp -a "$BF_TMP/whitesur/Kvantum/WhiteSur" "$SHARE_DIR/Kvantum/"
+  if [ -d "$BF_TMP/whitesur/aurorae/main/WhiteSur-dark" ]; then
+    local aw="$SHARE_DIR/aurorae/themes/WhiteSur-dark"
+    mkdir -p "$aw"
+    cp -a "$BF_TMP/whitesur/aurorae/main/WhiteSur-dark/." "$aw/"
+    [ -d "$BF_TMP/whitesur/aurorae/common/assets-dark" ] && cp -f "$BF_TMP/whitesur/aurorae/common/assets-dark/"*.svg "$aw/" || true
+    [ -f "$BF_TMP/whitesur/aurorae/main/WhiteSur-darkrc" ] && cp -f "$BF_TMP/whitesur/aurorae/main/WhiteSur-darkrc" "$aw/WhiteSur-darkrc" || true
+    [ -f "$BF_TMP/whitesur/aurorae/metadata.desktop" ] && cp -f "$BF_TMP/whitesur/aurorae/metadata.desktop" "$aw/metadata.desktop" && sed -i 's/WhiteSur/WhiteSur-dark/g' "$aw/metadata.desktop" || true
+    [ -f "$BF_TMP/whitesur/aurorae/metadata.json" ] && cp -f "$BF_TMP/whitesur/aurorae/metadata.json" "$aw/metadata.json" && sed -i 's/WhiteSur/WhiteSur-dark/g' "$aw/metadata.json" || true
+  fi
+  if [ -d "$BF_TMP/whitesur/wallpaper/WhiteSur-dark" ]; then
+    cp -a "$BF_TMP/whitesur/wallpaper/WhiteSur-dark" "$SHARE_DIR/wallpapers/WhiteSur-dark"
+  fi
+}
+
+# 3. Frosted Arctic Blur (HimDek/Utterly-Nord-Plasma)
+install_theme_utterly_nord() {
+  fetch_git_repo "https://github.com/HimDek/Utterly-Nord-Plasma.git" "Utterly-Nord-Plasma" "$BF_TMP/utterly-nord"
+  [ -f "$BF_TMP/utterly-nord/UtterlyNord.colors" ] && cp -f "$BF_TMP/utterly-nord/UtterlyNord.colors" "$SHARE_DIR/color-schemes/"
+  [ -f "$BF_TMP/utterly-nord/Utterly-Nord-Konsole.colorscheme" ] && cp -f "$BF_TMP/utterly-nord/Utterly-Nord-Konsole.colorscheme" "$SHARE_DIR/konsole/"
+  if [ -d "$BF_TMP/utterly-nord/kvantum" ]; then
+    mkdir -p "$SHARE_DIR/Kvantum/Utterly-Nord"
+    cp -a "$BF_TMP/utterly-nord/kvantum/." "$SHARE_DIR/Kvantum/Utterly-Nord/"
+  fi
+  if [ -d "$BF_TMP/utterly-nord/look-and-feel" ]; then
+    mkdir -p "$SHARE_DIR/plasma/look-and-feel/Utterly-Nord"
+    cp -a "$BF_TMP/utterly-nord/look-and-feel/." "$SHARE_DIR/plasma/look-and-feel/Utterly-Nord/"
+  fi
+  if [ -d "$BF_TMP/utterly-nord/wallpaper" ]; then
+    mkdir -p "$SHARE_DIR/wallpapers/Utterly-Nord"
+    cp -a "$BF_TMP/utterly-nord/wallpaper/." "$SHARE_DIR/wallpapers/Utterly-Nord/"
+  fi
+}
+
+# 4. Graphite Minimal (vinceliuice/Graphite-kde-theme)
+install_theme_graphite() {
+  fetch_git_repo "https://github.com/vinceliuice/Graphite-kde-theme.git" "Graphite-kde-theme" "$BF_TMP/graphite"
+  [ -d "$BF_TMP/graphite/plasma/desktoptheme/Graphite-dark" ] && cp -a "$BF_TMP/graphite/plasma/desktoptheme/Graphite-dark" "$SHARE_DIR/plasma/desktoptheme/"
+  [ -f "$BF_TMP/graphite/color-schemes/GraphiteDark.colors" ] && cp -f "$BF_TMP/graphite/color-schemes/GraphiteDark.colors" "$SHARE_DIR/color-schemes/"
+  [ -d "$BF_TMP/graphite/aurorae/Graphite-dark-round" ] && cp -a "$BF_TMP/graphite/aurorae/Graphite-dark-round" "$SHARE_DIR/aurorae/themes/"
+  [ -d "$BF_TMP/graphite/Kvantum/Graphite" ] && cp -a "$BF_TMP/graphite/Kvantum/Graphite" "$SHARE_DIR/Kvantum/"
+  if [ -d "$BF_TMP/graphite/wallpaper/Graphite-dark" ]; then
+    cp -a "$BF_TMP/graphite/wallpaper/Graphite-dark" "$SHARE_DIR/wallpapers/Graphite-dark"
+  fi
+}
+
+# 5. Leaf KDE Forest Green (qewer33/leaf-kde)
+install_theme_leaf() {
+  fetch_git_repo "https://github.com/qewer33/leaf-kde.git" "leaf-kde" "$BF_TMP/leaf"
+  [ -d "$BF_TMP/leaf/desktoptheme/Leaf" ] && cp -a "$BF_TMP/leaf/desktoptheme/Leaf" "$SHARE_DIR/plasma/desktoptheme/"
+  [ -f "$BF_TMP/leaf/color-schemes/LeafDark.colors" ] && cp -f "$BF_TMP/leaf/color-schemes/LeafDark.colors" "$SHARE_DIR/color-schemes/"
+  [ -d "$BF_TMP/leaf/aurorae/leaf-dark" ] && cp -a "$BF_TMP/leaf/aurorae/leaf-dark" "$SHARE_DIR/aurorae/themes/"
+  [ -d "$BF_TMP/leaf/look-and-feel/leaf-dark" ] && cp -a "$BF_TMP/leaf/look-and-feel/leaf-dark" "$SHARE_DIR/plasma/look-and-feel/"
+  [ -f "$BF_TMP/leaf/konsole/Leaf Dark.colorscheme" ] && cp -f "$BF_TMP/leaf/konsole/Leaf Dark.colorscheme" "$SHARE_DIR/konsole/"
+  if [ -d "$BF_TMP/leaf/wallpapers/leaf-dark" ]; then
+    cp -a "$BF_TMP/leaf/wallpapers/leaf-dark" "$SHARE_DIR/wallpapers/leaf-dark"
+  fi
+}
+
+for tfn in install_theme_nothing install_theme_whitesur install_theme_utterly_nord install_theme_graphite install_theme_leaf; do
+  echo ">>> Installing $tfn..."
+  set +e
+  ( set -e; "$tfn" )
+  rc=$?
+  set -e
+  if [ "$rc" -ne 0 ]; then
+    echo "::warning::Theme step $tfn returned exit $rc; continuing ISO build"
+  fi
+done
+rm -rf "$BF_TMP"
+
 # Ensure executable permissions on Blue Fire OS scripts and GUI apps
 chmod 755 "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-"*
 
@@ -240,12 +338,12 @@ fi
 sed -i 's/^iso_name=.*/iso_name="bluefire-os"/' "$PROFILE_DIR/profiledef.sh"
 sed -i 's/^iso_label=.*/iso_label="BLUEFIRE_OS"/' "$PROFILE_DIR/profiledef.sh"
 sed -i 's|^iso_publisher=.*|iso_publisher="Blue Fire OS <https://github.com/ayennaveen/bluefire-os->"|' "$PROFILE_DIR/profiledef.sh"
-sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.6.1 (KDE Plasma 6 Animated) Live Desktop"/' "$PROFILE_DIR/profiledef.sh"
+sed -i 's/^iso_application=.*/iso_application="Blue Fire OS v0.6.2 (KDE Plasma 6 Animated) Live Desktop"/' "$PROFILE_DIR/profiledef.sh"
 sed -i "s|^airootfs_image_tool_options=.*|airootfs_image_tool_options=${IMAGE_TOOL_OPTS}|" "$PROFILE_DIR/profiledef.sh"
-sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/usr/local/bin/bluefire-logout"]="0:0:755"\n  ["/usr/local/bin/bluefire-power-menu"]="0:0:755"\n  ["/usr/local/bin/bluefire-gaming-setup.sh"]="0:0:755"\n  ["/var/lib/sddm/state.conf"]="0:0:644"\n  ["/etc/shadow"]="0:0:400"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
+sed -i '/^file_permissions=(/a \  ["/usr/local/bin/bluefire-glass-toggle"]="0:0:755"\n  ["/usr/local/bin/bluefire-desktop-setup"]="0:0:755"\n  ["/usr/local/bin/bluefire-layout"]="0:0:755"\n  ["/usr/local/bin/bluefire-apps"]="0:0:755"\n  ["/usr/local/bin/bluefire-clean"]="0:0:755"\n  ["/usr/local/bin/bluefire-control-center"]="0:0:755"\n  ["/usr/local/bin/bluefire-glass-studio"]="0:0:755"\n  ["/usr/local/bin/bluefire-wallpaper-hub"]="0:0:755"\n  ["/usr/local/bin/bluefire-drop-caches"]="0:0:755"\n  ["/usr/local/bin/bluefire-logout"]="0:0:755"\n  ["/usr/local/bin/bluefire-power-menu"]="0:0:755"\n  ["/usr/local/bin/bluefire-gaming-setup.sh"]="0:0:755"\n  ["/usr/local/bin/bluefire-themes"]="0:0:755"\n  ["/var/lib/sddm/state.conf"]="0:0:644"\n  ["/etc/shadow"]="0:0:400"\n  ["/etc/sudoers.d"]="0:0:750"\n  ["/etc/sudoers.d/10-bluefire"]="0:0:440"' "$PROFILE_DIR/profiledef.sh"
 
 # Pre-build validation checks
-echo "=== Pre-build validation (Blue Fire OS v0.6.1 KDE Plasma 6 Animated, compression: $COMP_MODE) ==="
+echo "=== Pre-build validation (Blue Fire OS v0.6.2 KDE Plasma 6 Animated + 5 Themes, compression: $COMP_MODE) ==="
 grep -qxF "[multilib]" "$PROFILE_DIR/pacman.conf"
 dups="$(grep -vE '^\s*(#|$)' "$PROFILE_DIR/packages.x86_64" | sort | uniq -d || true)"
 if [ -n "$dups" ]; then
@@ -325,6 +423,15 @@ test -f "$PROFILE_DIR/airootfs/etc/xdg/baloorc"
 test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-logout"
 test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-power-menu"
 test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-gaming-setup.sh"
+test -x "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-themes"
+test -f "$PROFILE_DIR/airootfs/usr/share/applications/bluefire-themes.desktop"
+test -f "$PROFILE_DIR/airootfs/usr/share/icons/hicolor/scalable/apps/bluefire-themes.svg"
+test -d "$PROFILE_DIR/airootfs/usr/share/plasma/desktoptheme/NothingPlasmaDark"
+test -f "$PROFILE_DIR/airootfs/usr/share/color-schemes/NothingPlasmaDark.colors"
+test -f "$PROFILE_DIR/airootfs/usr/share/color-schemes/WhiteSurLiquidDark.colors"
+test -f "$PROFILE_DIR/airootfs/usr/share/color-schemes/UtterlyNord.colors"
+test -f "$PROFILE_DIR/airootfs/usr/share/color-schemes/GraphiteDark.colors"
+test -f "$PROFILE_DIR/airootfs/usr/share/color-schemes/LeafDark.colors"
 test ! -e "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-theme-hub"
 test ! -e "$PROFILE_DIR/airootfs/usr/local/bin/bluefire-hypr-init"
 test ! -e "$PROFILE_DIR/airootfs/usr/share/wayland-sessions/bluefire-hyprland.desktop"

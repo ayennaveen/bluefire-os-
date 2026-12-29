@@ -27,7 +27,7 @@ plugin=org.kde.plasma.icontasks
 [Containments][2][Applets][11][Configuration][General]
 fill=false
 iconSpacing=1
-launchers=applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:systemsettings.desktop,applications:bluefire-gaming-setup.desktop,applications:bluefire-control-center.desktop,applications:firefox.desktop
+launchers=applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:systemsettings.desktop,applications:bluefire-themes.desktop,applications:bluefire-gaming-setup.desktop,applications:bluefire-control-center.desktop,applications:firefox.desktop
 
 [Containments][2][General]
 AppletOrder=10;11

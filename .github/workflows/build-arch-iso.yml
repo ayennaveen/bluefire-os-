@@ -37,7 +37,7 @@ jobs:
           pacman -Sy --noconfirm archlinux-keyring
           pacman -Syu --noconfirm archiso git python
 
-      - name: Prepare Blue Fire OS v0.6.1 (KDE Plasma 6 Animated) archiso profile
+      - name: Prepare Blue Fire OS v0.6.2 (KDE Plasma 6 + 5 Themes) archiso profile
         run: |
           set -euo pipefail
           rm -rf out
@@ -69,6 +69,8 @@ jobs:
           test ! -e /tmp/work/x86_64/airootfs/usr/local/bin/bluefire-theme-hub
           test -x /tmp/work/x86_64/airootfs/usr/local/bin/bluefire-gaming-setup.sh
           test -f /tmp/work/x86_64/airootfs/usr/share/applications/bluefire-gaming-setup.desktop
+          test -x /tmp/work/x86_64/airootfs/usr/local/bin/bluefire-themes
+          test -f /tmp/work/x86_64/airootfs/usr/share/applications/bluefire-themes.desktop
           test -f /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
           grep -qF 'Exec=wine start /unix %f' /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
           test -f /tmp/work/x86_64/airootfs/usr/share/icons/Tela-circle-blue-dark/index.theme
