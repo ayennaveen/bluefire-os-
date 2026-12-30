@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Blue Fire Widgets
+Comment=1-Click Add & Manage KDE Plasma 6 Desktop Widgets
+Exec=/usr/local/bin/bluefire-widgets
+Icon=bluefire-widgets
+Terminal=false
+Categories=Settings;DesktopSettings;Qt;
+Keywords=widget;widgets;clock;cpu;ram;media;calendar;weather;desktop;plasma;

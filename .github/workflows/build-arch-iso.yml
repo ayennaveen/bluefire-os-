@@ -37,11 +37,44 @@ jobs:
           pacman -Sy --noconfirm archlinux-keyring
           pacman -Syu --noconfirm archiso git python
 
-      - name: Prepare Blue Fire OS v0.6.2 (KDE Plasma 6 + 5 Themes) archiso profile
+      - name: Prepare Blue Fire OS v0.6.3 (KDE Plasma 6 — 9 Themes, Widgets & Scale) archiso profile
         run: |
           set -euo pipefail
           rm -rf out
           bash scripts/prepare-profile.sh
+
+      - name: Build Krema magnifying dock for KDE Plasma 6 Wayland (fault-tolerant)
+        run: |
+          set +e
+          (
+            set -euo pipefail
+            pacman -S --noconfirm --needed \
+              cmake extra-cmake-modules ninja gcc pkgconf \
+              qt6-base qt6-declarative qt6-wayland qt6-shadertools \
+              kwindowsystem kconfig kcoreaddons ki18n kglobalaccel kcolorscheme \
+              kguiaddons kiconthemes kcrash kxmlgui kservice kio kjobwidgets \
+              kdbusaddons kirigami kirigami-addons layer-shell-qt wayland \
+              kpipewire libpipewire libepoxy pulseaudio-qt plasma-activities-stats \
+              vulkan-headers
+            rm -rf /tmp/krema /tmp/krema-stage
+            git clone --depth 1 https://github.com/isac322/krema.git /tmp/krema
+            cmake -S /tmp/krema -B /tmp/krema/build -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_INSTALL_PREFIX=/usr \
+              -DBUILD_TESTING=OFF
+            cmake --build /tmp/krema/build -j"$(nproc)"
+            DESTDIR=/tmp/krema-stage cmake --install /tmp/krema/build
+            test -x /tmp/krema-stage/usr/bin/krema
+            cp -a /tmp/krema-stage/usr/. /tmp/bluefire-profile/airootfs/usr/
+            ls -lh /tmp/bluefire-profile/airootfs/usr/bin/krema
+            rm -rf /tmp/krema /tmp/krema-stage
+          )
+          rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "::warning::Optional Krema dock build exited $rc; Plasma floating dock fallback will be used"
+            rm -rf /tmp/krema /tmp/krema-stage
+          fi
+          set -e
 
       - name: Build ISO with mkarchiso
         run: |
@@ -71,6 +104,13 @@ jobs:
           test -f /tmp/work/x86_64/airootfs/usr/share/applications/bluefire-gaming-setup.desktop
           test -x /tmp/work/x86_64/airootfs/usr/local/bin/bluefire-themes
           test -f /tmp/work/x86_64/airootfs/usr/share/applications/bluefire-themes.desktop
+          test -x /tmp/work/x86_64/airootfs/usr/local/bin/bluefire-widgets
+          test -f /tmp/work/x86_64/airootfs/usr/share/applications/bluefire-widgets.desktop
+          if [ -x /tmp/work/x86_64/airootfs/usr/bin/krema ]; then
+            echo "Krema magnifying dock: INSTALLED"
+          else
+            echo "Krema magnifying dock: FALLBACK (Plasma floating dock)"
+          fi
           test -f /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
           grep -qF 'Exec=wine start /unix %f' /tmp/work/x86_64/airootfs/usr/share/applications/wine.desktop
           test -f /tmp/work/x86_64/airootfs/usr/share/icons/Tela-circle-blue-dark/index.theme

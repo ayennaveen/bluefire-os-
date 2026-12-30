@@ -21,16 +21,6 @@ for _ in $(seq 1 15); do
     sleep 1
 done
 
-# Apply BreezeDark theme, Blue Fire cyan accent (#38bdf8), translucent Plasma style, and Tela icons
-plasma-apply-desktoptheme breeze-dark >/dev/null 2>&1 || true
-plasma-apply-colorscheme BreezeDark >/dev/null 2>&1 || true
-plasma-apply-colorscheme --accent-color "#38bdf8" >/dev/null 2>&1 || true
-kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Breeze
-kwriteconfig6 --file kdeglobals --group Icons --key Theme Tela-circle-blue-dark
-if [ -x /usr/lib/plasma-changeicons ]; then
-    /usr/lib/plasma-changeicons Tela-circle-blue-dark >/dev/null 2>&1 || true
-fi
-
 # Configure KWin compositor, 4 virtual desktops, smooth Hyprland-style animations, blur, and Night Light
 kwriteconfig6 --file kwinrc --group Compositing --key Backend OpenGL
 kwriteconfig6 --file kwinrc --group Compositing --key Enabled true
@@ -60,62 +50,10 @@ kwriteconfig6 --file kwinrc --group Plugins --key wobblywindowsEnabled false
 qdbus6 org.kde.KWin /Effects unloadEffect wobblywindows >/dev/null 2>&1 || true
 qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 
-# Apply the first custom wallpaper from /usr/share/wallpapers/BlueFire/
-DEFAULT_WALLPAPER="$(find /usr/share/wallpapers/BlueFire -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) | LC_ALL=C sort | head -n 1 || true)"
-if [ -n "$DEFAULT_WALLPAPER" ]; then
-    plasma-apply-wallpaperimage "$DEFAULT_WALLPAPER" >/dev/null 2>&1 || true
+# Apply Blue Fire Default theme + dual floating layout + visible desktop widgets (Clock, CPU, RAM, Media)
+if [ -x /usr/local/bin/bluefire-themes ]; then
+    /usr/local/bin/bluefire-themes --apply bluefire-default --no-notify >/dev/null 2>&1 || true
 fi
-
-# Build modern dual floating glass layout: slim floating top bar + centered floating bottom dock
-qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript '
-var existing = panels();
-for (var i = 0; i < existing.length; i++) {
-    existing[i].remove();
-}
-
-var topbar = new Panel;
-topbar.location = "top";
-topbar.floating = true;
-topbar.lengthMode = "fill";
-topbar.alignment = "center";
-topbar.hiding = "none";
-topbar.height = 32;
-topbar.opacity = "translucent";
-topbar.addWidget("org.kde.plasma.pager");
-topbar.addWidget("org.kde.plasma.windowlist");
-var s1 = topbar.addWidget("org.kde.plasma.panelspacer");
-s1.currentConfigGroup = ["General"];
-s1.writeConfig("expanding", true);
-topbar.addWidget("org.kde.plasma.digitalclock");
-var s2 = topbar.addWidget("org.kde.plasma.panelspacer");
-s2.currentConfigGroup = ["General"];
-s2.writeConfig("expanding", true);
-topbar.addWidget("org.kde.plasma.systemtray");
-topbar.addWidget("org.kde.plasma.lock_logout");
-
-var dock = new Panel;
-dock.location = "bottom";
-dock.floating = true;
-dock.lengthMode = "fit";
-dock.alignment = "center";
-dock.hiding = "none";
-dock.height = 54;
-dock.opacity = "translucent";
-dock.addWidget("org.kde.plasma.kickoff");
-var tasks = dock.addWidget("org.kde.plasma.icontasks");
-tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("fill", false);
-tasks.writeConfig("iconSpacing", 1);
-tasks.writeConfig("launchers", [
-    "applications:org.kde.dolphin.desktop",
-    "applications:org.kde.konsole.desktop",
-    "applications:systemsettings.desktop",
-    "applications:bluefire-themes.desktop",
-    "applications:bluefire-gaming-setup.desktop",
-    "applications:bluefire-control-center.desktop",
-    "applications:firefox.desktop"
-]);
-' >/dev/null 2>&1 || true
 
 touch "$MARKER"
 rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/bluefire-desktop-setup.desktop"

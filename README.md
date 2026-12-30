@@ -1,8 +1,22 @@
-# Blue Fire OS v0.6.2 (KDE Plasma 6 Edition)
+# Blue Fire OS v0.6.3 (KDE Plasma 6 Edition)
 
 [![Build Blue Fire OS ISO](https://github.com/ayennaveen/bluefire-os-/actions/workflows/build-arch-iso.yml/badge.svg)](https://github.com/ayennaveen/bluefire-os-/actions/workflows/build-arch-iso.yml)
 
-**Blue Fire OS v0.6.2** is a sleek, lightweight, real-hardware daily-driver **Arch Linux (`archiso`)** live desktop distribution powered exclusively by **KDE Plasma 6 (Wayland)** with a **1-click 5-theme KDE Switcher**, snappy KWin animations, floating translucent glass dock + top bar, Hyprland-style keyboard shortcuts, and 1-click GPU/gaming setup.
+**Blue Fire OS v0.6.3** is a sleek, lightweight, real-hardware daily-driver **Arch Linux (`archiso`)** live desktop distribution powered exclusively by **KDE Plasma 6 (Wayland)** with **9 distinct themes & visible desktop widgets**, a **1-click Add / Manage Widgets tool**, a **5-level persistent UI & Display Size Selector**, **Krema macOS parabolic-zoom dock support**, snappy KWin animations, and 1-click GPU/gaming setup.
+
+## What's New in v0.6.3
+
+- **Visible Desktop Widgets on Every Theme + 1-Click Widget Manager ([bluefire-widgets](archiso/airootfs/usr/local/bin/bluefire-widgets)):**
+  - Every theme places curated, non-overlapping desktop widgets (Clock, CPU/RAM/Net/Disk gauges, Media Player, Calendar, Weather, Quick Apps, Power Options, Glassy System Monitor).
+  - **"Add / Manage Widgets"** button directly inside **Blue Fire Themes** and **Blue Fire Control Center**.
+- **5-Level Persistent UI & Display Size Selector (`bluefire-themes` & Top Bar Icon):**
+  - `0.85x XS`, `0.95x SM`, `1.0x Fit` (default), `1.25x LG`, `1.5x XL` — applies live via `kscreen-doctor`, scales Plasma panel heights/icon spacing, KDE fonts & Konsole font size, and persists across reboots (`~/.config/autostart/bluefire-scale-restore.desktop`).
+- **macOS Dock Parabolic Hover Magnification (`isac322/krema`):**
+  - Built in GitHub Actions (fault-tolerant) with clean fallback to the centered translucent Plasma floating dock; enabled on **macOS Liquid Glass (WhiteSur)** and **Aylur Pastel Rice**.
+- **3 New Inspired Themes (9 Total):**
+  - **Codenotch Edge** (`vinzdg/codenotch` inspired) — slim dark top bar + right-edge black notch panel with circular CPU/RAM/Battery/Net gauges + Glassy System Monitor.
+  - **MD3 Pastel Dashboard** (`runixe786/MD3-Windows` inspired) — floating bottom pill taskbar + rounded dashboard card widgets (Clock, Quick Apps, Power, Media, Weather, CPU/RAM).
+  - **Aylur Pastel Rice** (`Aylur/dotfiles` `gnome43` inspired) — lavender/blue rounded top bar, magnifying bottom dock, left Calendar & Media widgets, and corner Analog Clock.
 
 ## What's New in v0.6.2
 

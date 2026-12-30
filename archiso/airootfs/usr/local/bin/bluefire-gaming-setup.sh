@@ -3,7 +3,7 @@
 set -euo pipefail
 
 echo "========================================================"
-echo "  Blue Fire OS v0.6.2 — Gaming & GPU Driver Setup"
+echo "  Blue Fire OS v0.6.3 — Gaming & GPU Driver Setup"
 echo "========================================================"
 echo ""
 

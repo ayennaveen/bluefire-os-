@@ -23,6 +23,7 @@ qt6-declarative
 qt6-svg
 qt6-virtualkeyboard
 libplasma
+pulseaudio-qt
 discover
 flatpak
 noto-fonts

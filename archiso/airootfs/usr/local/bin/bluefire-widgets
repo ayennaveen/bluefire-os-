@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Blue Fire Widgets — 1-Click Add / Manage KDE Plasma 6 Desktop Widgets."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QIcon
+from PyQt6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QPushButton,
+    QScrollArea,
+    QVBoxLayout,
+    QWidget,
+)
+
+ICON_PATH = "/usr/share/icons/hicolor/scalable/apps/bluefire-widgets.svg"
+
+# Verified KDE Plasma 6 desktop widget plasmoid IDs + default placement
+WIDGETS = [
+    ("Digital Clock", "Clean time & date card with hover calendar", "org.kde.plasma.digitalclock", 260, 120),
+    ("Analog Clock", "Minimal circular desktop clock face", "org.kde.plasma.analogclock", 180, 180),
+    ("CPU Monitor", "Live circular CPU usage ring gauge", "org.kde.plasma.systemmonitor.cpu", 210, 200),
+    ("RAM Monitor", "Live memory usage ring gauge", "org.kde.plasma.systemmonitor.memory", 210, 200),
+    ("Network Monitor", "Live upload / download speed chart", "org.kde.plasma.systemmonitor.net", 250, 180),
+    ("Disk Usage", "Storage space usage gauge", "org.kde.plasma.systemmonitor.diskusage", 210, 200),
+    ("Media Player", "MPRIS music & video playback controls", "org.kde.plasma.mediacontroller", 280, 160),
+    ("Calendar", "Full interactive month calendar card", "org.kde.plasma.calendar", 280, 250),
+    ("Weather", "Current forecast & temperature card", "org.kde.plasma.weather", 250, 190),
+    ("Battery & Power", "Laptop battery percentage & power mode", "org.kde.plasma.battery", 220, 180),
+    ("Power Options", "Lock, Logout, Restart & Shutdown card", "org.kde.plasma.lock_logout", 220, 120),
+    ("Quick Apps", "App drawer / search dashboard shortcut", "org.kde.plasma.kickerdash", 160, 120),
+    ("Glassy System Monitor", "Frosted glass CPU/RAM/Net widget", "org.muddyblack.glassySystemMonitor", 420, 260),
+]
+
+DARK_STYLE = """
+QMainWindow, QWidget {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    font-family: "Noto Sans", sans-serif;
+    font-size: 13px;
+}
+QFrame#Card {
+    background-color: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 13px;
+}
+QLabel#Title { font-size: 19px; font-weight: 700; color: #f8fafc; }
+QLabel#Subtitle { color: #94a3b8; font-size: 12px; }
+QPushButton {
+    background-color: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 6px 12px;
+    color: #f8fafc;
+    font-weight: 600;
+}
+QPushButton:hover { border-color: #38bdf8; background-color: #1d2d44; }
+QPushButton#PrimaryBtn { background-color: #0284c7; border-color: #38bdf8; color: #ffffff; }
+QPushButton#PrimaryBtn:hover { background-color: #0ea5e9; }
+QPushButton#DangerBtn:hover { border-color: #ef4444; background-color: #450a0a; }
+QScrollArea { border: none; background: transparent; }
+"""
+
+
+def eval_plasma(js: str) -> tuple[bool, str]:
+    try:
+        res = subprocess.run(
+            ["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", js],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        return res.returncode == 0, res.stdout.strip()
+    except Exception:
+        return False, ""
+
+
+def add_widget(plugin_id: str, w: int, h: int) -> bool:
+    js = f"""
+var ds = desktops();
+if (ds.length > 0) {{
+    var d = ds[0];
+    var count = d.widgets().length;
+    var col = count % 4;
+    var row = Math.floor(count / 4);
+    var x = 48 + col * 240;
+    var y = 64 + row * 210;
+    d.addWidget("{plugin_id}", x, y, {w}, {h});
+    print("OK");
+}}
+"""
+    ok, out = eval_plasma(js)
+    return ok and "OK" in out
+
+
+def remove_widget(plugin_id: str) -> int:
+    js = f"""
+var removed = 0;
+var ds = desktops();
+for (var i = 0; i < ds.length; i++) {{
+    var ws = ds[i].widgets();
+    for (var j = 0; j < ws.length; j++) {{
+        if (ws[j].type === "{plugin_id}") {{
+            ws[j].remove();
+            removed++;
+        }}
+    }}
+}}
+print(removed);
+"""
+    ok, out = eval_plasma(js)
+    try:
+        return int(out) if ok else 0
+    except Exception:
+        return 0
+
+
+def clear_all_widgets() -> int:
+    js = """
+var removed = 0;
+var ds = desktops();
+for (var i = 0; i < ds.length; i++) {
+    var ws = ds[i].widgets();
+    for (var j = 0; j < ws.length; j++) {
+        ws[j].remove();
+        removed++;
+    }
+}
+print(removed);
+"""
+    ok, out = eval_plasma(js)
+    try:
+        return int(out) if ok else 0
+    except Exception:
+        return 0
+
+
+class WidgetsWindow(QMainWindow):
+    def __init__(self) -> None:
+        super().__init__()
+        self.setWindowTitle("Blue Fire Widgets — Add & Manage Desktop Widgets")
+        self.setMinimumSize(620, 480)
+        self.resize(840, 620)
+        icon = QIcon.fromTheme("bluefire-widgets")
+        if icon.isNull() and os.path.exists(ICON_PATH):
+            icon = QIcon(ICON_PATH)
+        self.setWindowIcon(icon)
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(18, 16, 18, 16)
+        root.setSpacing(12)
+
+        hdr = QHBoxLayout()
+        tbox = QVBoxLayout()
+        title = QLabel("Blue Fire Desktop Widgets")
+        title.setObjectName("Title")
+        sub = QLabel("1-click Add or Remove KDE Plasma 6 widgets on your desktop. Tip: right-click desktop → Enter Edit Mode to drag/resize.")
+        sub.setObjectName("Subtitle")
+        sub.setWordWrap(True)
+        tbox.addWidget(title)
+        tbox.addWidget(sub)
+        hdr.addLayout(tbox, 1)
+
+        clear_btn = QPushButton("Clear All")
+        clear_btn.setObjectName("DangerBtn")
+        clear_btn.clicked.connect(self.on_clear_all)
+        hdr.addWidget(clear_btn)
+        root.addLayout(hdr)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        host = QWidget()
+        grid = QGridLayout(host)
+        grid.setContentsMargins(2, 2, 6, 2)
+        grid.setSpacing(10)
+
+        for idx, (label, desc, pid, w, h) in enumerate(WIDGETS):
+            card = QFrame()
+            card.setObjectName("Card")
+            lay = QVBoxLayout(card)
+            lay.setContentsMargins(14, 12, 14, 12)
+            lay.setSpacing(6)
+
+            nl = QLabel(label)
+            nl.setStyleSheet("font-size: 14px; font-weight: 700; color: #f8fafc;")
+            dl = QLabel(desc)
+            dl.setObjectName("Subtitle")
+            dl.setWordWrap(True)
+            lay.addWidget(nl)
+            lay.addWidget(dl)
+
+            brow = QHBoxLayout()
+            add_btn = QPushButton("+ Add")
+            add_btn.setObjectName("PrimaryBtn")
+            add_btn.clicked.connect(lambda _c=False, p=pid, ww=w, hh=h, n=label: self.on_add(n, p, ww, hh))
+            rem_btn = QPushButton("Remove")
+            rem_btn.clicked.connect(lambda _c=False, p=pid, n=label: self.on_remove(n, p))
+            brow.addWidget(add_btn)
+            brow.addWidget(rem_btn)
+            lay.addLayout(brow)
+            grid.addWidget(card, idx // 2, idx % 2)
+
+        scroll.setWidget(host)
+        root.addWidget(scroll, 1)
+
+        self.status_label = QLabel("Tip: press Alt+D then E inside Plasma anytime to toggle Edit Mode.")
+        self.status_label.setObjectName("Subtitle")
+        root.addWidget(self.status_label)
+
+    def on_add(self, name: str, pid: str, w: int, h: int) -> None:
+        if add_widget(pid, w, h):
+            self.status_label.setText(f"Added {name} to desktop.")
+        else:
+            self.status_label.setText(f"Could not add {name} (is Plasma Shell running?).")
+
+    def on_remove(self, name: str, pid: str) -> None:
+        n = remove_widget(pid)
+        self.status_label.setText(f"Removed {n} instance(s) of {name}.")
+
+    def on_clear_all(self) -> None:
+        n = clear_all_widgets()
+        self.status_label.setText(f"Cleared {n} desktop widget(s).")
+
+
+def main() -> int:
+    if len(sys.argv) >= 2 and sys.argv[1] == "--clear":
+        print(clear_all_widgets())
+        return 0
+    app = QApplication(sys.argv)
+    app.setStyleSheet(DARK_STYLE)
+    win = WidgetsWindow()
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

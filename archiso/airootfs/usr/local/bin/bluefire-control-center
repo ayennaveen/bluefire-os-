@@ -45,9 +45,16 @@ CARDS = [
     ),
     (
         "Theme Switcher",
-        "1-click switch: Nothing OS, WhiteSur macOS, Utterly Nord, Graphite & Leaf KDE",
+        "9 themes (Codenotch, MD3, Aylur, WhiteSur, Nothing, Nord, Graphite, Leaf) + 5-level scale",
         "bluefire-themes",
         ["/usr/local/bin/bluefire-themes"],
+        False,
+    ),
+    (
+        "Add / Manage Widgets",
+        "1-click add or remove Clock, CPU, RAM, Media, Calendar & Weather desktop widgets",
+        "bluefire-widgets",
+        ["/usr/local/bin/bluefire-widgets"],
         False,
     ),
     (
@@ -159,7 +166,7 @@ def read_os_banner() -> str:
                 return line.split("=", 1)[1].strip().strip('"')
     except Exception:
         pass
-    return "Blue Fire OS 0.6.2 (KDE Plasma 6)"
+    return "Blue Fire OS 0.6.3 (KDE Plasma 6)"
 
 
 class ControlCenterWindow(QMainWindow):
@@ -190,6 +197,12 @@ class ControlCenterWindow(QMainWindow):
         hdr_text.addWidget(title)
         hdr_text.addWidget(sub)
         header.addLayout(hdr_text, 1)
+
+        widgets_btn = QPushButton("Add / Manage Widgets")
+        widgets_btn.clicked.connect(
+            lambda _c=False: self.launch_command(["/usr/local/bin/bluefire-widgets"], False, "Blue Fire Widgets")
+        )
+        header.addWidget(widgets_btn)
         root.addLayout(header)
 
         grid = QGridLayout()
